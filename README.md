@@ -130,18 +130,11 @@ Windows 的凭据管理器），读的是系统加密过的版本，不是一个
 | `config.yaml` | 配置和令牌 |
 | `window-state.json` | 窗口上次的位置和大小 |
 
-目录名跟 `mygo.json` 里的 `slug` 保持一致（`course-downloader`），
-不是显示用的名字「课程下载器」，所以开发和打包出来的版本用的是同一个地方，
-不会各存一份。mygo 只在打包的时候用 slug、运行时拿不到，
-有个测试盯着这两边别改岔了。
+目录名跟 `mygo.json` 里的 `slug` 一致（`course-downloader`），不是显示用的名字。
+开发和打包出来的版本用的是同一个地方，不会各存一份。
 
 目录权限是 `700`，里面的文件是 `600`——config.yaml 里有 AES 密钥和令牌，
 只有本人能读。
-
-**为什么不放在应用目录里**：打包出来是 `.app`，装到 `/Applications` 之后
-那个目录是只读的，而且 macOS 还会重签名它，往里面写东西迟早出问题。
-两个原项目都是把 `config.yaml` 放在可执行文件旁边（`fs-gui` 的
-`GetExecutablePath()`、`vistopia-gui` 的 `AppDir()`），移植的时候没有沿用。
 
 在「设置 → 文件位置」里能看到配置文件的完整路径，也能直接打开。
 
