@@ -44,6 +44,12 @@ type App struct {
 	// 当前的浏览状态，两个平台各用各的。
 	states map[platform.Kind]*browseState
 
+	// listSeq 和 detailSeq 是请求的序号。
+	// 取数据是异步的，先发出去的不一定先回来，
+	// 只有序号最新的那个结果才算数，不然旧的结果会把新的盖掉。
+	listSeq   int
+	detailSeq int
+
 	// 视图模式：0 是网格，1 是列表。
 	viewMode int
 
@@ -54,6 +60,7 @@ type App struct {
 	selectedItem  int
 	detail        *platform.Detail
 	detailID      string
+	detailErr     string
 	detailLoading bool
 
 	// 登录弹窗。
@@ -177,6 +184,9 @@ func (a *App) state() *browseState {
 // update 在主线程上跑一段代码并重画窗口。窗口已经关掉时什么也不做。
 func (a *App) update(fn func()) {
 	if a.win == nil {
+		// 还没有窗口（测试里就是���样），直接把回调跑了，
+		// 不然异步取回来的数据就丢了。
+		fn()
 		return
 	}
 	defer func() {
@@ -262,7 +272,9 @@ func (a *App) onSidebarChanged() {
 		if st.catID == "" && len(st.cats) > 0 {
 			st.catID = st.cats[0].ID
 		}
-		a.sideSel = "cat:" + st.catID
+		if st.catID != "" {
+			a.sideSel = "cat:" + st.catID
+		}
 		a.loadCategories()
 		a.refreshUser(a.platform())
 	case strings.HasPrefix(a.sideSel, "cat:"):
@@ -305,7 +317,7 @@ func (a *App) toolbar(c *ui.Context) {
 			if ui.SearchField(c, &st.query).Width(240).Changed() {
 				a.clearSelection()
 			}
-			segmented(c, &a.viewMode, "网格", "列表")
+			segmented(c, &a.viewMode, []string{"网格", "列表"}, nil)
 		}
 		if p.LoggedIn() {
 			user := p.User()
@@ -354,11 +366,17 @@ func (a *App) clearSelection() {
 func (a *App) loadCategories() {
 	p := a.platform()
 	st := a.state()
+	kind := p.ID()
 	st.loading = true
 	st.err = ""
 	go func() {
 		cats, err := p.Categories()
 		a.update(func() {
+			// 期间换了平台的话，这个结果作废。
+			// 不然旧平台的分类会跑回来把侧边栏改掉。
+			if a.platform().ID() != kind {
+				return
+			}
 			st.loading = false
 			if err != nil {
 				st.err = err.Error()
@@ -381,9 +399,11 @@ func (a *App) loadItems(reset bool) {
 	if st.catID == "" {
 		return
 	}
-	if st.loading {
-		return
-	}
+	// 序号加一，就算这次请求作废了。
+	// 之前发出去的请求回来了也会被丢掉，不会把新数据盖掉。
+	a.listSeq++
+	seq := a.listSeq
+
 	st.loading = true
 	st.err = ""
 	catID := st.catID
@@ -397,6 +417,10 @@ func (a *App) loadItems(reset bool) {
 	go func() {
 		items, err := p.Items(catID, subs, year, sort, page)
 		a.update(func() {
+			if seq != a.listSeq {
+				// 已经有更新的请求了，这个结果丢掉。
+				return
+			}
 			st.loading = false
 			if err != nil {
 				st.err = err.Error()
@@ -408,6 +432,7 @@ func (a *App) loadItems(reset bool) {
 				a.listState.Selected = nil
 				a.detail = nil
 				a.detailID = ""
+				a.detailErr = ""
 			} else {
 				st.items = append(st.items, items...)
 				st.page++
