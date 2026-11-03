@@ -26,7 +26,7 @@ func TestLiveVIP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := p.Items(cats[0].ID, nil, 0, 1, 1)
+	items, _, err := p.Items(cats[0].ID, nil, 0, 1, 1)
 	if err != nil {
 		t.Fatal(err)
 	}

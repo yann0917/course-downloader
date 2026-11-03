@@ -14,23 +14,9 @@ import (
 type Platform struct {
 	client *Client
 
-	// listCache 是课程列表的缓存。
-	// 看理想的接口一次返回整个专栏（per_page=9999），翻页参数不认：
-	// 传 page=2 返回的还是同一份。所以只取一次，翻页在这里自己切，
-	// 不然界面每次翻页都会把同一份再拼一遍，列表里全是重复的。
-	listCacheMu sync.Mutex
-	listCache   listCache
-
 	// user 是缓存的登录用户，界面上每一帧都会问一次，不该每次都联网。
 	mu   sync.Mutex
 	user platform.User
-}
-
-// listCache 记住一次拿到的全量课程，按分类和排序区分。
-type listCache struct {
-	classID string
-	sort    string
-	items   []platform.Item
 }
 
 // New 创建一个看理想平台。
@@ -172,43 +158,19 @@ func (p *Platform) Categories() ([]platform.Category, error) {
 	return out, nil
 }
 
-// Items 返回一页课程。sort 是 1-上新，2-热门。
+// Items 返回一个专栏的全部课程。
 //
-// 接口一次给全量（见 listCache 的注释），这里自己按页切。
-func (p *Platform) Items(classID string, subs []int, year int, sort int, page int) ([]platform.Item, error) {
+// 看理想的接口不分页：一次就返回全量（per_page=9999），
+// page 参数不认，传 2 回来的还是同一份。所以这里直接返回全量，
+// hasMore 永远是 false，界面也不会再来翻第二页。
+func (p *Platform) Items(classID string, subs []int, year int, sort int, page int) ([]platform.Item, bool, error) {
 	sortStr := "1"
 	if sort == 2 {
 		sortStr = "2"
 	}
-	all, err := p.fullList(classID, sortStr)
-	if err != nil {
-		return nil, err
-	}
-	from := (page - 1) * platform.PageSize
-	if from >= len(all) {
-		// 翻完了，一页都切不出来。
-		return nil, nil
-	}
-	to := from + platform.PageSize
-	if to > len(all) {
-		to = len(all)
-	}
-	// 拷一份出去，别让外面拿着缓存内部的切片改。
-	out := make([]platform.Item, to-from)
-	copy(out, all[from:to])
-	return out, nil
-}
-
-// fullList 返回某个专栏的全量课程，拿过一次就用缓存。
-func (p *Platform) fullList(classID, sortStr string) ([]platform.Item, error) {
-	p.listCacheMu.Lock()
-	defer p.listCacheMu.Unlock()
-	if p.listCache.classID == classID && p.listCache.sort == sortStr && p.listCache.items != nil {
-		return p.listCache.items, nil
-	}
 	list, err := p.client.GetContentList(classID, sortStr, 1)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	out := make([]platform.Item, 0, len(list.Data))
 	for _, c := range list.Data {
@@ -227,8 +189,7 @@ func (p *Platform) fullList(classID, sortStr string) ([]platform.Item, error) {
 			Kind:     "course",
 		})
 	}
-	p.listCache = listCache{classID: classID, sort: sortStr, items: out}
-	return out, nil
+	return out, false, nil
 }
 
 // itemMeta 把类型和价格写成一串显示信息。

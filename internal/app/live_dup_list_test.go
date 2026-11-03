@@ -13,7 +13,12 @@ import (
 	"github.com/yann0917/course-downloader/internal/vistopia"
 )
 
-// TestLiveListSearchDup 复现：看理想 + 列表视图 + 搜索，列表里出现一模一样的条目。
+// TestLiveListSearchDup 回归：看理想 + 列表视图 + 搜索，列表里不能出现一模一样的条目。
+//
+// 看理想的接口不分页（一次返回全量，page 参数不认），以前界面按
+// 「一页满不满 15 条」猜还有没有下一页，猜错了，列表视图触底自动加载
+// 每触发一次就把同一份全量再拼一遍，搜完词后触底条件永远成立，
+// 一模一样的条目就不停地堆进来。现在平台直接说没有下一页了。
 func TestLiveListSearchDup(t *testing.T) {
 	if os.Getenv("LIVE") == "" {
 		t.Skip("设置 LIVE=1 才会真的联网")
@@ -30,43 +35,31 @@ func TestLiveListSearchDup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	items, err := p.Items(cats[0].ID, nil, 0, 1, 1)
+	items, hasMore, err := p.Items(cats[0].ID, nil, 0, 1, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("第一页 %d 条，hasMore 应该是 %v", len(items), len(items) >= 15)
-
-	// 直接看接口翻页到底返回什么。
-	if len(items) >= 15 {
-		p2, err := p.Items(cats[0].ID, nil, 0, 1, 2)
-		if err != nil {
-			t.Logf("第二页报错: %v", err)
-		} else {
-			t.Logf("第二页 %d 条", len(p2))
-			if len(p2) > 0 && items[0].ID == p2[0].ID {
-				t.Errorf("第二页跟第一页的第一条一样（%s），翻页没翻，append 会重复", items[0].ID)
-			}
-		}
+	t.Logf("一次返回 %d 条，hasMore=%v", len(items), hasMore)
+	if hasMore {
+		t.Errorf("看理想的接口不分页，hasMore 不该是 true，不然界面又会去翻第二页")
 	}
 
-	// 完整走一遍界面：列表视图 + 搜索 + 连续几帧（自动加载会在帧间触发）。
+	// 走一遍界面：列表视图 + 搜索 + 连续几帧（以前自动加载就是在帧间触发的）。
 	a := newTestApp(t)
 	a.platforms = []platform.Platform{p}
 	a.active = 0
 	a.state().catID = cats[0].ID
 	a.state().items = items
 	a.state().page = 2
-	a.state().hasMore = true
 	a.viewMode = 1 // 列表视图
 	a.state().query = "电影"
 	tt := ui.NewTester(a.view, 1180, 760)
 	for i := 0; i < 12; i++ {
 		tt.Frame()
-		time.Sleep(400 * time.Millisecond) // 等自动加载的请求回来
+		time.Sleep(400 * time.Millisecond)
 		tt.Frame()
 	}
 
-	// 数 st.items 里重复的条目。
 	st := a.state()
 	seen := map[string]int{}
 	for _, it := range st.items {

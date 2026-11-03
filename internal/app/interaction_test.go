@@ -41,10 +41,10 @@ func (f *fakePlatform) Login(string, string) (platform.User, error) {
 func (f *fakePlatform) LoginByPassword(string, string) (platform.User, error) {
 	return platform.User{}, nil
 }
-func (f *fakePlatform) Items(categoryID string, subs []int, year int, sort int, page int) ([]platform.Item, error) {
+func (f *fakePlatform) Items(categoryID string, subs []int, year int, sort int, page int) ([]platform.Item, bool, error) {
 	f.sortSeen = sort
 	f.calls++
-	return f.items, nil
+	return f.items, false, nil
 }
 func (f *fakePlatform) Detail(id string) (*platform.Detail, error) {
 	if d, ok := f.details[id]; ok {

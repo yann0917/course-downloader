@@ -34,7 +34,7 @@ func TestLiveDownload(t *testing.T) {
 	}
 	t.Logf("有 %d 个专栏", len(cats))
 
-	items, err := p.Items(cats[1].ID, nil, 0, 1, 1)
+	items, _, err := p.Items(cats[1].ID, nil, 0, 1, 1)
 	if err != nil {
 		t.Fatalf("取课程失败: %v", err)
 	}
