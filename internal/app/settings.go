@@ -38,16 +38,6 @@ func (a *App) settingsView(c *ui.Context) {
 		})
 		ui.Divider(c).Background(t.Border)
 		ui.Scroll(c).Grow(1).PaddingX(spaceXL).Gap(spaceXL).Children(func() {
-			ui.Text(c, "文件位置").FontWeight(weightSemibold).FontSize(fontBody)
-			a.settingRow(c, "配置文件", func() {
-				ui.Row(c).Gap(spaceSM).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, config.File()).Grow(1).FontSize(fontCaption).TextColor(t.TextMuted)
-					if ui.Button(c, "打开").FontSize(fontCaption).Padding(3, 8).Clicked() {
-						a.openPath(config.File())
-					}
-				})
-			})
-
 			ui.Text(c, "下载").FontWeight(weightSemibold).FontSize(fontBody)
 			a.settingRow(c, "下载目录", func() {
 				ui.Row(c).Gap(spaceSM).Children(func() {
