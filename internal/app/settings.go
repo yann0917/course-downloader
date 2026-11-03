@@ -46,8 +46,6 @@ func (a *App) settingsView(c *ui.Context) {
 						a.openPath(config.File())
 					}
 				})
-				ui.Text(c, "配置和令牌都放在用户数据目录里，不在应用自己的目录里").
-					FontSize(fontCaption).TextColor(t.TextMuted)
 			})
 
 			ui.Text(c, "下载").FontWeight(weightSemibold).FontSize(fontBody)
