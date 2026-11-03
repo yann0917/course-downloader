@@ -74,7 +74,10 @@ func chip(c *ui.Context, label string, on bool, action func()) {
 }
 
 // segmented 是一组二选一的按钮，像系统里的分段控件。
-func segmented(c *ui.Context, selected *int, labels ...string) {
+//
+// 点了会改 selected；给了 onChange 就交给它改，
+// 因为改完之后通常还得重新取数据，这时候不能只改个数字就完事。
+func segmented(c *ui.Context, selected *int, labels []string, onChange func(int)) {
 	t := c.Theme()
 	ui.Row(c).Gap(2).Padding(2).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).Children(func() {
 		for i, label := range labels {
@@ -82,8 +85,12 @@ func segmented(c *ui.Context, selected *int, labels ...string) {
 			if i == *selected {
 				seg = seg.Background(t.Background).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.10))
 			}
-			if seg.Clicked() {
-				*selected = i
+			if seg.Clicked() && i != *selected {
+				if onChange != nil {
+					onChange(i)
+				} else {
+					*selected = i
+				}
 			}
 		}
 	})

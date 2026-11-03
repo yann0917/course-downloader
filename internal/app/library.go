@@ -17,7 +17,7 @@ func (a *App) libraryView(c *ui.Context) {
 		ui.Divider(c).Background(t.Border)
 		ui.Row(c).Grow(1).FillHeight().Children(func() {
 			a.contentArea(c)
-			if a.detail != nil {
+			if a.detail != nil || a.detailErr != "" {
 				ui.Divider(c).Background(t.Border)
 				a.detailPanel(c)
 			}
@@ -57,7 +57,7 @@ func (a *App) filterBar(c *ui.Context) {
 			ui.Spinner(c)
 		}
 		ui.Text(c, itoa(len(st.items))+" 条").FontSize(11).TextColor(t.TextMuted)
-		segmented(c, &st.sortIdx, "最新", "最热")
+		segmented(c, &st.sortIdx, []string{"最新", "最热"}, func(i int) { a.setSort(i) })
 		if st.hasMore && !st.loading {
 			if ui.Button(c, "加载更多").FontSize(12).Padding(4, 10).Radius(6).Clicked() {
 				a.loadItems(false)
@@ -95,7 +95,7 @@ func (a *App) contentArea(c *ui.Context) {
 		if i >= len(items) {
 			return
 		}
-		a.contentCard(c, items[i], a.selectedItem == i)
+		a.contentCard(c, items[i], i, a.selectedItem == i)
 	}).Grow(1).FillHeight()
 
 	if grid.Changed() && a.gridState.Selected != nil {
@@ -108,7 +108,7 @@ func (a *App) contentArea(c *ui.Context) {
 }
 
 // contentCard 是一张内容卡片：封面、标题、作者，下面是元信息和下载按钮。
-func (a *App) contentCard(c *ui.Context, it platform.Item, selected bool) {
+func (a *App) contentCard(c *ui.Context, it platform.Item, index int, selected bool) {
 	t := c.Theme()
 	border := t.Border
 	if selected {
@@ -143,6 +143,11 @@ func (a *App) contentCard(c *ui.Context, it platform.Item, selected bool) {
 			}
 		})
 	})
+	// 点封面或标题打开详情。
+	if btn.Clicked() {
+		a.selectedItem = index
+		a.openItem(it.ID)
+	}
 	if btn.Hovered() {
 		card.Background(t.SurfaceHover)
 	}
@@ -269,21 +274,31 @@ func (a *App) loadDetail(id string) {
 	p := a.platform()
 	a.detailID = id
 	a.detailLoading = true
+	a.detailErr = ""
+	a.detailSeq++
+	seq := a.detailSeq
 	go func() {
 		d, err := p.Detail(id)
 		a.update(func() {
+			if seq != a.detailSeq {
+				// 已经点开别的了，这个详情不要了。
+				return
+			}
 			a.detailLoading = false
 			if err != nil {
 				a.detail = nil
+				a.detailErr = err.Error()
 				return
 			}
 			a.detail = d
+			a.detailErr = ""
 		})
 	}()
 }
 
 // openItem 打开一条内容的详情。
 func (a *App) openItem(id string) {
+	a.detailErr = ""
 	a.loadDetail(id)
 }
 
@@ -291,6 +306,27 @@ func (a *App) openItem(id string) {
 func (a *App) detailPanel(c *ui.Context) {
 	t := c.Theme()
 	d := a.detail
+	if d == nil {
+		// 还没取到，或者取的时候出错了。
+		ui.Column(c).Width(320).FillHeight().Padding(spaceLG).Gap(spaceSM).Children(func() {
+			if a.detailErr != "" {
+				ui.Icon(c, iconAlert).FontSize(iconXL).TextColor(t.Danger)
+				ui.Text(c, a.detailErr).FontSize(12).TextColor(t.Danger).MaxLines(8)
+			} else {
+				ui.Spinner(c)
+				ui.Text(c, "正在取详情…").FontSize(12).TextColor(t.TextMuted)
+			}
+			ui.Spacer(c)
+			if ui.Button(c, "关闭").Clicked() {
+				a.detail = nil
+				a.detailID = ""
+				a.detailErr = ""
+				a.listState.Selected = nil
+				a.gridState.Selected = nil
+			}
+		})
+		return
+	}
 	ui.Column(c).Width(320).FillHeight().Padding(spaceLG).Gap(spaceMD).Children(func() {
 		ui.Row(c).Gap(spaceMD).AlignItems(ui.Start).Children(func() {
 			if d.Cover != "" {

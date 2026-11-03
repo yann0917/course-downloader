@@ -31,7 +31,7 @@ func (a *App) loginModal(c *ui.Context) {
 			})
 			// 分段控件靠左，不要撑满整个弹窗。
 			ui.Row(c).Children(func() {
-				segmented(c, &a.loginMode, "验证码登录", "密码登录")
+				segmented(c, &a.loginMode, []string{"验证码登录", "密码登录"}, nil)
 				ui.Spacer(c)
 			})
 			ui.TextInput(c, &a.loginPhone).Placeholder("手机号").Label("手机号")
