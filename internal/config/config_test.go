@@ -105,3 +105,44 @@ func TestOutputDirOverride(t *testing.T) {
 		t.Errorf("OutputPath() = %q", got)
 	}
 }
+
+// TestConfigNotInAppDir 配置文件不能在应用自己的目录里。
+//
+// 打包出来是 .app，装到 /Applications 之后那个目录是只读的，
+// 而且 macOS 会重签名它。配置只能放在用户数据目录。
+func TestConfigNotInAppDir(t *testing.T) {
+	// 看默认的目录，不是测试里改过的那个。
+	defaultFile := filepath.Join(DefaultDir(), "config.yaml")
+
+	// 配置文件和配置目录都不在可执行文件所在的目录里。
+	exe, err := os.Executable()
+	if err != nil {
+		t.Skip("拿不到可执行文件路径")
+	}
+	exeDir, err := filepath.EvalSymlinks(filepath.Dir(exe))
+	if err != nil {
+		exeDir = filepath.Dir(exe)
+	}
+	if strings.HasPrefix(defaultFile, exeDir) {
+		t.Errorf("配置文件 %q 在应用目录 %q 里", defaultFile, exeDir)
+	}
+	if strings.HasPrefix(DefaultDir(), exeDir) {
+		t.Errorf("配置目录 %q 在应用目录 %q 里", DefaultDir(), exeDir)
+	}
+
+	// 也不是当前工作目录。
+	wd, err := os.Getwd()
+	if err == nil && strings.HasPrefix(defaultFile, wd) {
+		t.Errorf("配置文件 %q 在当前目录 %q 里", defaultFile, wd)
+	}
+
+	// 而是在系统的用户数据目录下面。
+	base, err := os.UserConfigDir()
+	if err != nil {
+		t.Skip("拿不到用户配置目录")
+	}
+	if !strings.HasPrefix(defaultFile, base) {
+		t.Errorf("配置文件 %q 不在用户配置目录 %q 里", defaultFile, base)
+	}
+	t.Logf("配置文件在 %s", defaultFile)
+}
