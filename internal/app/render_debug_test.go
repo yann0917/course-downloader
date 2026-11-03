@@ -83,6 +83,19 @@ func TestRenderSnapshots(t *testing.T) {
 	a4.downloadTitle = "被讨厌的勇气"
 	snapshot(t, "4-download", a4)
 
+	// 有会员提醒的下载弹窗。
+	a4b := newTestApp(t)
+	fakeData(a4b)
+	a4b.detail = &platform.Detail{
+		Item:     platform.Item{ID: "book:1", Title: "被讨厌的勇气", Author: "岸见一郎"},
+		NeedsVIP: true,
+		VIPHint:  "这个内容要会员或者要买才能拿到全部资源，不是会员的话接口不会返回资源链接。",
+	}
+	a4b.downloadOpen = true
+	a4b.downloadTarget = "book:1"
+	a4b.downloadTitle = "被讨厌的勇气"
+	snapshot(t, "9-download-vip", a4b)
+
 	a5 := newTestApp(t)
 	a5.section = sectionDownloads
 	a5.sideSel = "nav:" + sectionDownloads
