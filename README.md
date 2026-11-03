@@ -25,6 +25,11 @@
 
 ## ✨ 界面
 
+界面按 [ui-ux-pro-max](https://github.com/) 生成的 Minimalism & Swiss 风格做的，
+规范存在 [design-system/course-downloader/MASTER.md](design-system/course-downloader/MASTER.md)：
+高对比的近黑文字、浅细的分割线、靠留白分组，
+不用大圆角，也不把什么都做成按钮。
+
 ![应用图标](resources/icon.png)
 
 ![主界面](docs/screenshots/1-library.png)
@@ -42,7 +47,7 @@
 - **工具栏** —— 平台标识、搜索框、网格/列表切换、账号菜单
 - **筛选条** —— 子分类自己占一行，窗口窄了会自动换行，全都点得到；
   第二行是年份下拉框、数量和排序（最新 / 最热）
-- **内容区** —— 网格视图是带封面的卡片，列表视图是一行一条；
+- **内容区** —— 网格视图是一张张封面，列表视图是一行一条；
   点一下打开右边的详情面板，可以整本下载，也可以只下某一节
 - **详情面板** —— 封面、简介、下载按钮、章节列表
 

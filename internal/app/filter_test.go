@@ -79,11 +79,11 @@ func TestYearSelect(t *testing.T) {
 	st := a.state()
 
 	// 下拉框要显示当前选中的年份。
-	if !tt.HasText("年份：全部") {
+	if !tt.HasText("年份：不限") {
 		t.Errorf("年份下拉框没有显示: %q", tt.Texts())
 	}
 	// 打开下拉框。
-	if err := tt.Click("年份：全部"); err != nil {
+	if err := tt.Click("年份：不限"); err != nil {
 		t.Fatalf("点不到年份下拉框: %v", err)
 	}
 	tt.Frame()
