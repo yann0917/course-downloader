@@ -215,9 +215,12 @@ type Platform interface {
 	Logout() error
 	// Categories 返回一级分类。
 	Categories() ([]Category, error)
-	// Items 返回某一页内容。categoryID 是分类标识，subs 是子分类 id，
+	// Items 返回内容列表。categoryID 是分类标识，subs 是子分类 id，
 	// year 是年份，0 表示不限；sort 是排序方式，1 最新 2 最热；page 从 1 开始。
-	Items(categoryID string, subs []int, year int, sort int, page int) ([]Item, error)
+	// hasMore 说还有没有下一页：樊登读书的接口是分页的，一页一页取；
+	// 看理想的接口一次给全量，hasMore 永远是 false。
+	// 要不要翻页由平台说了算，界面不猜。
+	Items(categoryID string, subs []int, year int, sort int, page int) (items []Item, hasMore bool, err error)
 	// Detail 返回一条内容的详情。
 	Detail(id string) (*Detail, error)
 	// Formats 返回这个内容可下载的格式。

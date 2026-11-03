@@ -147,10 +147,11 @@ func (p *Platform) Categories() ([]platform.Category, error) {
 }
 
 // Items 返回一页内容。businessType 是 4 时返回课程，其余返回书籍。
-func (p *Platform) Items(categoryID string, subs []int, year int, sort int, page int) ([]platform.Item, error) {
+// 接口是分页的，一页满不满就是还有没有下一页。
+func (p *Platform) Items(categoryID string, subs []int, year int, sort int, page int) ([]platform.Item, bool, error) {
 	bt, err := strconv.Atoi(categoryID)
 	if err != nil {
-		return nil, fmt.Errorf("分类标识无效: %s", categoryID)
+		return nil, false, fmt.Errorf("分类标识无效: %s", categoryID)
 	}
 	if bt == businessTypeCourse {
 		return p.courseItems(subs, sort, page)
@@ -158,7 +159,7 @@ func (p *Platform) Items(categoryID string, subs []int, year int, sort int, page
 	return p.bookItems(bt, subs, year, sort, page)
 }
 
-func (p *Platform) bookItems(bt int, subs []int, year int, sort int, page int) ([]platform.Item, error) {
+func (p *Platform) bookItems(bt int, subs []int, year int, sort int, page int) ([]platform.Item, bool, error) {
 	if sort == 0 {
 		sort = 1
 	}
@@ -171,7 +172,7 @@ func (p *Platform) bookItems(bt int, subs []int, year int, sort int, page int) (
 		PublishYear:  year,
 	})
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	out := make([]platform.Item, 0, len(list))
 	for _, b := range list {
@@ -185,10 +186,10 @@ func (p *Platform) bookItems(bt int, subs []int, year int, sort int, page int) (
 			Kind:    "book",
 		})
 	}
-	return out, nil
+	return out, len(out) >= platform.PageSize, nil
 }
 
-func (p *Platform) courseItems(subs []int, sort int, page int) ([]platform.Item, error) {
+func (p *Platform) courseItems(subs []int, sort int, page int) ([]platform.Item, bool, error) {
 	if sort == 0 {
 		sort = 1
 	}
@@ -200,7 +201,7 @@ func (p *Platform) courseItems(subs []int, sort int, page int) ([]platform.Item,
 		Page:         CoursePage{PageNo: page, PageSize: platform.PageSize},
 	})
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	out := make([]platform.Item, 0, len(list))
 	for _, c := range list {
@@ -218,7 +219,7 @@ func (p *Platform) courseItems(subs []int, sort int, page int) ([]platform.Item,
 			Kind:    "course",
 		})
 	}
-	return out, nil
+	return out, len(out) >= platform.PageSize, nil
 }
 
 // Detail 返回一条内容的详情。

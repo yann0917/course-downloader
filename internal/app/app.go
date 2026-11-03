@@ -426,7 +426,7 @@ func (a *App) loadItems(reset bool) {
 		page = st.page
 	}
 	go func() {
-		items, err := p.Items(catID, subs, year, sort, page)
+		items, hasMore, err := p.Items(catID, subs, year, sort, page)
 		a.update(func() {
 			if seq != a.listSeq {
 				// 已经有更新的请求了，这个结果丢掉。
@@ -444,14 +444,12 @@ func (a *App) loadItems(reset bool) {
 				a.detail = nil
 				a.detailID = ""
 				a.detailErr = ""
-			} else if n := len(st.items); n > 0 && len(items) > 0 && st.items[n-1].ID == items[0].ID {
-				// 防御：翻页翻回来的是同一份（接口不认页码），别再拼了。
-				st.hasMore = false
 			} else {
 				st.items = append(st.items, items...)
 				st.page++
 			}
-			st.hasMore = len(items) >= platform.PageSize
+			// 还有没有下一页，平台说了算，界面不猜。
+			st.hasMore = hasMore
 		})
 	}()
 }
