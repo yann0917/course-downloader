@@ -80,14 +80,28 @@ func TestSetOutputDir(t *testing.T) {
 	}
 }
 
-// TestDefaultOutputDir 默认目录在用户数据目录下面。
+// TestDefaultOutputDir 默认目录在系统的「下载」文件夹下面，不在应用目录里。
 func TestDefaultOutputDir(t *testing.T) {
-	dir := newTestConfig(t)
-	want := filepath.Join(dir, "output")
-	if got := DefaultOutputDir(); got != want {
-		t.Errorf("DefaultOutputDir() = %q，不是 %q", got, want)
+	newTestConfig(t)
+	got := DefaultOutputDir()
+	if !strings.HasSuffix(got, filepath.Join("Downloads", "课程下载器")) {
+		t.Errorf("DefaultOutputDir() = %q，不在下载文件夹里", got)
 	}
-	if got := OutputPath(); got != want {
-		t.Errorf("OutputPath() = %q，不是 %q", got, want)
+	if strings.Contains(got, "Application Support") {
+		t.Errorf("DefaultOutputDir() = %q，下载的东西不该放在应用配置目录里", got)
+	}
+	if p := OutputPath(); p != got {
+		t.Errorf("OutputPath() = %q，不是 %q", p, got)
+	}
+}
+
+// TestOutputDirOverride 用户自己指定了目录就用他的。
+func TestOutputDirOverride(t *testing.T) {
+	newTestConfig(t)
+	if err := SetOutputDir("/tmp/课程下载器"); err != nil {
+		t.Fatal(err)
+	}
+	if got := OutputPath(); got != "/tmp/课程下载器" {
+		t.Errorf("OutputPath() = %q", got)
 	}
 }

@@ -1,7 +1,6 @@
 package app
 
 import (
-	"errors"
 	"strconv"
 	"time"
 
@@ -22,29 +21,22 @@ func (a *App) loginModal(c *ui.Context) {
 	p := a.platform()
 	t := c.Theme()
 	ui.Modal(c, &a.loginOpen, func() {
-		ui.Column(c).Width(360).Padding(20).Gap(12).Children(func() {
-			ui.Text(c, "登录 "+p.Name()).Bold().FontSize(16)
-			ui.Row(c).Gap(8).Children(func() {
-				tab := ui.Button(c, "验证码登录").Padding(6, 12).Radius(6)
-				if a.loginMode == loginByCode {
-					tab = tab.Background(t.Accent).TextColor(t.AccentText)
-				}
-				if tab.Clicked() {
-					a.loginMode = loginByCode
-					a.loginErr = ""
-				}
-				tab = ui.Button(c, "密码登录").Padding(6, 12).Radius(6)
-				if a.loginMode == loginByPassword {
-					tab = tab.Background(t.Accent).TextColor(t.AccentText)
-				}
-				if tab.Clicked() {
-					a.loginMode = loginByPassword
-					a.loginErr = ""
-				}
+		ui.Column(c).Width(380).Padding(spaceXL).Gap(spaceMD).Children(func() {
+			ui.Row(c).Gap(spaceMD).AlignItems(ui.Center).Children(func() {
+				iconBadge(c, p.ID(), 34)
+				ui.Column(c).Gap(0).Children(func() {
+					ui.Text(c, "登录 "+p.Name()).Bold().FontSize(15)
+					ui.Text(c, "两个平台的账号是分开的，各登各的").FontSize(11).TextColor(t.TextMuted)
+				})
+			})
+			// 分段控件靠左，不要撑满整个弹窗。
+			ui.Row(c).Children(func() {
+				segmented(c, &a.loginMode, "验证码登录", "密码登录")
+				ui.Spacer(c)
 			})
 			ui.TextInput(c, &a.loginPhone).Placeholder("手机号").Label("手机号")
 			if a.loginMode == loginByCode {
-				ui.Row(c).Gap(8).AlignItems(ui.End).Children(func() {
+				ui.Row(c).Gap(spaceSM).AlignItems(ui.End).Children(func() {
 					ui.TextInput(c, &a.loginCode).Placeholder("验证码").Grow(1).Label("验证码")
 					if a.smsUntil.After(time.Now()) {
 						left := int(time.Until(a.smsUntil).Seconds()) + 1
@@ -60,7 +52,7 @@ func (a *App) loginModal(c *ui.Context) {
 			if a.loginErr != "" {
 				ui.Text(c, a.loginErr).TextColor(t.Danger).FontSize(12)
 			}
-			ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+			ui.Row(c).Gap(spaceSM).Justify(ui.End).Children(func() {
 				if ui.Button(c, "取消").Clicked() {
 					a.loginOpen = false
 				}
@@ -140,6 +132,3 @@ func (a *App) doLogin() {
 		})
 	}()
 }
-
-// errNoLogin 是没登录时的提示。
-var errNoLogin = errors.New("请先登录")

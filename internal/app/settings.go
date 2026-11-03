@@ -10,74 +10,92 @@ import (
 	"github.com/yann0917/course-downloader/internal/platform"
 )
 
-// settingsView 是设置页面：下载目录、外部工具路径、接口密钥。
+// settingRow 是一行设置：左边是名字，右边是控件。
+func (a *App) settingRow(c *ui.Context, label string, control func()) {
+	t := c.Theme()
+	ui.Row(c).FillWidth().Gap(spaceLG).AlignItems(ui.Start).Children(func() {
+		ui.Column(c).Width(140).Gap(2).Children(func() {
+			ui.Text(c, label).FontSize(13)
+			ui.Text(c, " ").FontSize(1).TextColor(t.TextMuted)
+		})
+		ui.Column(c).Grow(1).Gap(spaceSM).Children(func() {
+			control()
+		})
+	})
+}
+
+// settingsView 是设置页面：下载目录、外部工具路径、接口密钥、账号。
 func (a *App) settingsView(c *ui.Context) {
 	t := c.Theme()
 	a.loadSettings()
-	ui.Column(c).Grow(1).FillHeight().Padding(16).Gap(12).Children(func() {
-		ui.Text(c, "设置").Bold().FontSize(17)
-		ui.Scroll(c).Grow(1).Children(func() {
-			ui.Text(c, "下载").Bold().FontSize(14)
-			ui.Text(c, "下载目录").FontSize(12).TextColor(t.TextMuted)
-			ui.Row(c).Gap(8).Children(func() {
-				ui.TextInput(c, &a.outDir).Grow(1).Placeholder("留空则用默认目录")
-				if ui.Button(c, "浏览…").Clicked() {
-					a.pickFolder()
-				}
-			})
-			ui.Text(c, "当前生效："+config.OutputPath()).FontSize(12).TextColor(t.TextMuted)
-			ui.Spacer(c).Height(8)
-
-			ui.Text(c, "PDF 引擎").Bold().FontSize(14)
-			ui.Text(c, "wkhtmltopdf 路径").FontSize(12).TextColor(t.TextMuted)
-			ui.Row(c).Gap(8).Children(func() {
-				ui.TextInput(c, &a.wkPath).Grow(1).Placeholder("留空则用内置引擎")
-				if ui.Button(c, "浏览…").Clicked() {
-					a.pickWkhtmltopdf()
-				}
-			})
-			detected := config.DetectWkhtmltopdf()
-			if detected != "" {
-				ui.Text(c, "检测到："+detected).FontSize(12).TextColor(t.TextMuted)
-			}
-			ui.Spacer(c).Height(8)
-
-			ui.Text(c, "樊登读书").Bold().FontSize(14)
-			ui.Text(c, "AES 密钥").FontSize(12).TextColor(t.TextMuted)
-			ui.TextInput(c, &a.aesKey).Grow(1).Placeholder("24 或 32 位密钥")
-			ui.Text(c, "ffmpeg 路径").FontSize(12).TextColor(t.TextMuted)
-			ui.TextInput(c, &a.ffmpegPath).Grow(1).Placeholder("留空则从 PATH 里找")
-			ui.Spacer(c).Height(8)
-
-			ui.Text(c, "账号").Bold().FontSize(14)
-			for _, p := range a.platforms {
-				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Icon(c, platformIcon(string(p.ID())))
-					ui.Text(c, p.Name()).Width(80)
-					if p.LoggedIn() {
-						ui.Text(c, "已登录").TextColor(t.Success).FontSize(12)
-						if ui.Button(c, "退出登录").Clicked() {
-							_ = p.Logout()
-							a.detail = nil
-							a.detailID = ""
-						}
-					} else {
-						ui.Text(c, "未登录").TextColor(t.TextMuted).FontSize(12)
-						if ui.Button(c, "登录").Clicked() {
-							a.active = platformIndex(a.platforms, p.ID())
-							a.loginOpen = true
-							a.loginErr = ""
-						}
-					}
-				})
-			}
-		})
-		ui.Row(c).Gap(8).Justify(ui.End).Children(func() {
+	ui.Column(c).Grow(1).FillHeight().Children(func() {
+		ui.Row(c).FillWidth().Height(48).PaddingX(spaceXL).AlignItems(ui.Center).Children(func() {
+			ui.Spacer(c)
 			if a.settingsMsg != "" {
 				ui.Text(c, a.settingsMsg).FontSize(12).TextColor(t.Success)
 			}
 			if ui.PrimaryButton(c, "保存").Clicked() {
 				a.saveSettings()
+			}
+		})
+		ui.Divider(c).Background(t.Border)
+		ui.Scroll(c).Grow(1).Padding(spaceXL).Gap(spaceXL).Children(func() {
+			ui.Text(c, "下载").Bold().FontSize(13)
+			a.settingRow(c, "下载目录", func() {
+				ui.Row(c).Gap(spaceSM).Children(func() {
+					ui.TextInput(c, &a.outDir).Grow(1).Placeholder("留空则用默认目录")
+					if ui.Button(c, "浏览…").Clicked() {
+						a.pickFolder()
+					}
+				})
+				ui.Text(c, "当前生效："+config.OutputPath()).FontSize(11).TextColor(t.TextMuted)
+			})
+
+			ui.Text(c, "PDF 引擎").Bold().FontSize(13)
+			a.settingRow(c, "wkhtmltopdf", func() {
+				ui.Row(c).Gap(spaceSM).Children(func() {
+					ui.TextInput(c, &a.wkPath).Grow(1).Placeholder("留空则用内置引擎")
+					if ui.Button(c, "浏览…").Clicked() {
+						a.pickWkhtmltopdf()
+					}
+				})
+				if detected := config.DetectWkhtmltopdf(); detected != "" {
+					ui.Text(c, "检测到："+detected).FontSize(11).TextColor(t.TextMuted)
+				}
+			})
+
+			ui.Text(c, "樊登读书").Bold().FontSize(13)
+			a.settingRow(c, "AES 密钥", func() {
+				ui.TextInput(c, &a.aesKey).Grow(1).Placeholder("24 或 32 位密钥")
+				ui.Text(c, "这个平台必须要它，没有的话取不到内容").FontSize(11).TextColor(t.TextMuted)
+			})
+			a.settingRow(c, "ffmpeg 路径", func() {
+				ui.TextInput(c, &a.ffmpegPath).Grow(1).Placeholder("留空则从 PATH 里找")
+				ui.Text(c, "视频和 m3u8 分片流要用它").FontSize(11).TextColor(t.TextMuted)
+			})
+
+			ui.Text(c, "账号").Bold().FontSize(13)
+			for _, p := range a.platforms {
+				p := p
+				a.settingRow(c, p.Name(), func() {
+					ui.Row(c).Gap(spaceSM).AlignItems(ui.Center).Children(func() {
+						if p.LoggedIn() {
+							ui.Text(c, "已登录").FontSize(12).TextColor(t.Success)
+							if ui.Button(c, "退出登录").FontSize(12).Padding(4, 10).Radius(6).Clicked() {
+								_ = p.Logout()
+								a.detail = nil
+								a.detailID = ""
+							}
+						} else {
+							ui.Text(c, "未登录").FontSize(12).TextColor(t.TextMuted)
+							if ui.Button(c, "登录").FontSize(12).Padding(4, 10).Radius(6).Clicked() {
+								a.active = platformIndex(a.platforms, p.ID())
+								a.loginOpen = true
+								a.loginErr = ""
+							}
+						}
+					})
+				})
 			}
 		})
 	})
