@@ -63,8 +63,8 @@ type Article struct {
 
 // AudioInfo 是音频或视频的信息。
 type AudioInfo struct {
-	Duration                  int `json:"duration"`
-	FragmentId                int `json:"fragmentId"`
+	Duration                 int    `json:"duration"`
+	FragmentId               int    `json:"fragmentId"`
 	MediaCoverUrl            string `json:"mediaCoverUrl"`
 	MediaFilesize            int    `json:"mediaFilesize"`
 	MediaUrl                 string `json:"mediaUrl"`
@@ -75,17 +75,17 @@ type AudioInfo struct {
 
 // Speaker 是讲者。
 type Speaker struct {
-	BookNum         int           `json:"bookNum"`
-	Crypto          string        `json:"crypto"`
-	HeadImageRawUrl string        `json:"headImageRawUrl"`
-	Id              string        `json:"id"`
-	Name            string        `json:"name"`
-	OldId           string        `json:"oldId"`
-	ReadCount       int           `json:"readCount"`
-	Summary         string        `json:"summary"`
-	Type            int           `json:"type"`
-	UserId          int           `json:"userId"`
-	HeaderImageUrl  string        `json:"headerImageUrl"`
+	BookNum         int    `json:"bookNum"`
+	Crypto          string `json:"crypto"`
+	HeadImageRawUrl string `json:"headImageRawUrl"`
+	Id              string `json:"id"`
+	Name            string `json:"name"`
+	OldId           string `json:"oldId"`
+	ReadCount       int    `json:"readCount"`
+	Summary         string `json:"summary"`
+	Type            int    `json:"type"`
+	UserId          int    `json:"userId"`
+	HeaderImageUrl  string `json:"headerImageUrl"`
 }
 
 // BookInfo 是书的基本信息。
@@ -131,21 +131,21 @@ type BookContent struct {
 			Intro string `json:"intro"`
 		} `json:"infos"`
 	} `json:"extract"`
-	FragmentId   int      `json:"fragmentId"`
-	Free         bool     `json:"free"`
-	HasBought    bool     `json:"hasBought"`
-	IsFavorite   bool     `json:"isFavorite"`
-	ListenMinute int      `json:"listenMinute"`
-	MemberOnly   bool     `json:"memberOnly"`
-	RecommendBook []BookInfo `json:"recommendBook"`
-	RecommendVO   RecommendVO `json:"recommendVO"`
-	RightType     int      `json:"rightType"`
-	ShowFrequency int      `json:"showFrequency"`
-	ShowVideo     bool     `json:"showVideo"`
-	Speakers      []Speaker `json:"speakers"`
-	Trial         bool     `json:"trial"`
-	Type          int      `json:"type"`
-	UserCompletedCount int `json:"userCompletedCount"`
+	FragmentId         int         `json:"fragmentId"`
+	Free               bool        `json:"free"`
+	HasBought          bool        `json:"hasBought"`
+	IsFavorite         bool        `json:"isFavorite"`
+	ListenMinute       int         `json:"listenMinute"`
+	MemberOnly         bool        `json:"memberOnly"`
+	RecommendBook      []BookInfo  `json:"recommendBook"`
+	RecommendVO        RecommendVO `json:"recommendVO"`
+	RightType          int         `json:"rightType"`
+	ShowFrequency      int         `json:"showFrequency"`
+	ShowVideo          bool        `json:"showVideo"`
+	Speakers           []Speaker   `json:"speakers"`
+	Trial              bool        `json:"trial"`
+	Type               int         `json:"type"`
+	UserCompletedCount int         `json:"userCompletedCount"`
 }
 
 // BookComponent 是书的扩展信息。
@@ -256,29 +256,29 @@ type ProgramVideoInfo struct {
 
 // ProgramDetail 是节目的详情，下载视频时用。
 type ProgramDetail struct {
-	AlbumAuthorName string            `json:"albumAuthorName"`
-	AlbumCoverUrl   string            `json:"albumCoverUrl"`
-	AlbumId         int               `json:"albumId"`
-	AlbumName       string            `json:"albumName"`
-	AudioInfo       ProgramAudioInfo  `json:"audioInfo"`
-	AuthorName      string            `json:"authorName"`
-	Content         string            `json:"content"`
-	CourseTitle     string            `json:"courseTitle"`
-	Duration        int               `json:"duration"`
-	FragmentId      int               `json:"fragmentId"`
-	Free            bool              `json:"free"`
-	IsBuyed         bool              `json:"isBuyed"`
-	MediaUrls       []string          `json:"mediaUrls"`
-	ProgramId       int               `json:"programId"`
-	PublishTime     int64             `json:"publishTime"`
-	Seq             string            `json:"seq"`
-	Title           string            `json:"title"`
-	TotalNum        int               `json:"totalNum"`
-	TotalPublishNo  int               `json:"totalPublishNo"`
-	Trial           bool              `json:"trial"`
-	Unlock          bool              `json:"unlock"`
-	VideoInfo       ProgramVideoInfo  `json:"videoInfo"`
-	WatermarkImage  string            `json:"watermarkImage"`
+	AlbumAuthorName string           `json:"albumAuthorName"`
+	AlbumCoverUrl   string           `json:"albumCoverUrl"`
+	AlbumId         int              `json:"albumId"`
+	AlbumName       string           `json:"albumName"`
+	AudioInfo       ProgramAudioInfo `json:"audioInfo"`
+	AuthorName      string           `json:"authorName"`
+	Content         string           `json:"content"`
+	CourseTitle     string           `json:"courseTitle"`
+	Duration        int              `json:"duration"`
+	FragmentId      int              `json:"fragmentId"`
+	Free            bool             `json:"free"`
+	IsBuyed         bool             `json:"isBuyed"`
+	MediaUrls       []string         `json:"mediaUrls"`
+	ProgramId       int              `json:"programId"`
+	PublishTime     int64            `json:"publishTime"`
+	Seq             string           `json:"seq"`
+	Title           string           `json:"title"`
+	TotalNum        int              `json:"totalNum"`
+	TotalPublishNo  int              `json:"totalPublishNo"`
+	Trial           bool             `json:"trial"`
+	Unlock          bool             `json:"unlock"`
+	VideoInfo       ProgramVideoInfo `json:"videoInfo"`
+	WatermarkImage  string           `json:"watermarkImage"`
 }
 
 // UserInfo 是用户资料。

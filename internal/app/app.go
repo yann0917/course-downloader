@@ -45,11 +45,11 @@ type App struct {
 	states map[platform.Kind]*browseState
 
 	// 列表与详情。
-	listState      ui.ListState
-	selectedRow    int
-	detail         *platform.Detail
-	detailID       string
-	detailLoading  bool
+	listState     ui.ListState
+	selectedRow   int
+	detail        *platform.Detail
+	detailID      string
+	detailLoading bool
 
 	// 登录弹窗。
 	loginOpen     bool
@@ -174,23 +174,25 @@ func (a *App) update(fn func()) {
 }
 
 // view 是窗口的界面，每一帧都重新构建。
+//
+// 注意 Fill 和 FillWidth 的区别：Fill 把元素撑到父容器的整个内容框，
+// 顶栏和筛选条只能用 FillWidth（占满宽度，高度按内容来），
+// 否则它们会把整列的高度吃光，下面的列表就被挤成 0。
 func (a *App) view(c *ui.Context) {
 	t := c.Theme()
-	ui.Column(c).Fill().Children(func() {
-		ui.Row(c).Fill().FillHeight().Children(func() {
-			a.sidebar(c)
-			ui.Column(c).Grow(1).FillHeight().Children(func() {
-				a.topBar(c)
-				ui.Divider(c).Background(t.Border)
-				switch a.section {
-				case sectionDownloads:
-					a.downloadsView(c)
-				case sectionSettings:
-					a.settingsView(c)
-				default:
-					a.libraryView(c)
-				}
-			})
+	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
+		a.sidebar(c)
+		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
+			a.topBar(c)
+			ui.Divider(c).Background(t.Border)
+			switch a.section {
+			case sectionDownloads:
+				a.downloadsView(c)
+			case sectionSettings:
+				a.settingsView(c)
+			default:
+				a.libraryView(c)
+			}
 		})
 	})
 	a.loginModal(c)
@@ -266,9 +268,11 @@ func (a *App) onSidebarChanged() {
 func (a *App) topBar(c *ui.Context) {
 	p := a.platform()
 	st := a.state()
-	ui.Row(c).Fill().Padding(10, 16).AlignItems(ui.Center).Gap(10).Children(func() {
-		ui.Text(c, p.Name()).FontSize(17).Bold()
-		ui.Text(c, p.Accent()).FontSize(17).Bold()
+	// FillWidth 而不是 Fill：顶栏只占满宽度，高度按内容来，
+	// 用 Fill 会把整列的高度吃光，下面的内容就没地方了。
+	ui.Row(c).FillWidth().Padding(10, 16).AlignItems(ui.Center).Gap(10).Children(func() {
+		ui.Icon(c, platformIcon(string(p.ID()))).TextColor(ui.Hex(p.Accent())).FontSize(20)
+		ui.Text(c, p.Name()).FontSize(17).Bold().TextColor(ui.Hex(p.Accent()))
 		ui.Spacer(c)
 		if a.section == sectionLibrary {
 			if ui.SearchField(c, &st.query).Width(260).Changed() {

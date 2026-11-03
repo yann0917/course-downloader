@@ -63,6 +63,16 @@ go tool mygo dev
 
 # 跑测试
 go test ./...
+
+# 真连上游的测试（会真的下载文件）
+LIVE=1 go test -run TestLive ./...
+```
+
+界面上的每个页面都有截图式的渲染测试（`internal/app/render_debug_test.go`），
+跑一次会把各个页面存成 PNG，可以直接看画出来是什么样：
+
+```bash
+SNAPSHOT_DIR=/tmp/shots go test -run TestRenderSnapshots ./internal/app/
 ```
 
 ## 🔑 登录与配置
@@ -71,9 +81,11 @@ go test ./...
 
 | 系统 | 位置 |
 |---|---|
-| macOS | `~/Library/Application Support/课程下载器/config.yaml` |
-| Linux | `$XDG_CONFIG_HOME/课程下载器/config.yaml` |
-| Windows | `%AppData%\课程下载器\config.yaml` |
+| macOS | `~/Library/Application Support/course-downloader/config.yaml` |
+| Linux | `$XDG_CONFIG_HOME/course-downloader/config.yaml` |
+| Windows | `%AppData%\course-downloader\config.yaml` |
+
+目录名用的是 `mygo.json` 里的 `slug`，不是显示用的名字。
 
 配置项：
 

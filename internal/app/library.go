@@ -29,29 +29,29 @@ func (a *App) libraryView(c *ui.Context) {
 func (a *App) filterBar(c *ui.Context) {
 	t := c.Theme()
 	st := a.state()
-	cat, ok := a.currentCat()
-	if !ok {
-		return
-	}
-	ui.Column(c).Fill().Padding(10, 16).Gap(8).Children(func() {
-		ui.Row(c).Gap(6).Children(func() {
-			for _, sub := range cat.Subs {
-				a.chip(c, sub.Name, st.subID == sub.ID, func() {
-					st.subID = sub.ID
-					a.loadItems(true)
-				})
-			}
-			for _, y := range cat.Years {
-				label := y.Name
-				if y.ID == 0 {
-					label = "不限年份"
+	cat, hasCat := a.currentCat()
+	// FillWidth 而不是 Fill，理由同顶栏。
+	ui.Column(c).FillWidth().Padding(10, 16).Gap(8).Children(func() {
+		if hasCat {
+			ui.Row(c).Gap(6).Children(func() {
+				for _, sub := range cat.Subs {
+					a.chip(c, sub.Name, st.subID == sub.ID, func() {
+						st.subID = sub.ID
+						a.loadItems(true)
+					})
 				}
-				a.chip(c, label, st.year == y.ID, func() {
-					st.year = y.ID
-					a.loadItems(true)
-				})
-			}
-		})
+				for _, y := range cat.Years {
+					label := y.Name
+					if y.ID == 0 {
+						label = "不限年份"
+					}
+					a.chip(c, label, st.year == y.ID, func() {
+						st.year = y.ID
+						a.loadItems(true)
+					})
+				}
+			})
+		}
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "排序").TextColor(t.TextMuted).FontSize(12)
 			a.chip(c, "最新", st.sort == 1, func() { a.setSort(1) })
@@ -102,7 +102,7 @@ func (a *App) contentList(c *ui.Context) {
 			return
 		}
 		it := items[i]
-		row := ui.Row(c).Key(it.ID).Gap(10).Padding(8, 12).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Key(it.ID).Gap(10).Padding(8, 12).AlignItems(ui.Center).Children(func() {
 			a.cover(c, it.Cover, 52, 52)
 			ui.Column(c).Grow(1).Gap(2).Children(func() {
 				ui.Text(c, it.Title).SingleLine().Bold()
@@ -115,14 +115,28 @@ func (a *App) contentList(c *ui.Context) {
 					}
 				})
 			})
-			if ui.Button(c, "").Label("下载 "+it.Title).Tooltip("下载").Children(func() {
+			if ui.Button(c, "").Label("下载 " + it.Title).Tooltip("下载").Children(func() {
 				ui.Icon(c, iconDownload).FontSize(16)
 			}).Clicked() {
 				a.openDownload(it.ID, it.Title)
 			}
 		})
-		_ = row
-	}).Grow(1).FillHeight()
+	}).Grow(1).FillHeight().Children(func() {
+		// 列表里没有内容时给个说法，不然是一片空白。
+		if len(items) > 0 {
+			return
+		}
+		switch {
+		case st.loading:
+			ui.Text(c, "正在加载…").TextColor(t.TextMuted).Padding(20)
+		case st.err != "":
+			ui.Text(c, st.err).TextColor(t.Danger).Padding(20)
+		case st.catID == "":
+			ui.Text(c, "正在取分类…").TextColor(t.TextMuted).Padding(20)
+		default:
+			ui.Text(c, "这里还没有内容，换个分类试试").TextColor(t.TextMuted).Padding(20)
+		}
+	})
 
 	if list.Changed() && a.listState.Selected != nil {
 		idx := *a.listState.Selected
@@ -232,7 +246,7 @@ func (a *App) chapterList(c *ui.Context, d *platform.Detail) {
 			if ch.Duration > 0 {
 				ui.Text(c, media.FormatSeconds(ch.Duration)).TextColor(t.TextMuted).FontSize(11)
 			}
-			if ui.Button(c, "").Label("下载 "+ch.Title).Tooltip("下载这一节").Children(func() {
+			if ui.Button(c, "").Label("下载 " + ch.Title).Tooltip("下载这一节").Children(func() {
 				ui.Icon(c, iconDownload).FontSize(14)
 			}).Clicked() {
 				a.openChapterDownload(d, ch)

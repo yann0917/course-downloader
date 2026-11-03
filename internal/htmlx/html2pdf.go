@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
+	wkhtmltopdf "github.com/SebastiaanKlippert/go-wkhtmltopdf"
 	"github.com/carlos7ags/folio/document"
 	"github.com/carlos7ags/folio/html"
-	wkhtmltopdf "github.com/SebastiaanKlippert/go-wkhtmltopdf"
 
 	"github.com/yann0917/course-downloader/internal/config"
 )

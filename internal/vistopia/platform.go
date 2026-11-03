@@ -157,14 +157,14 @@ func (p *Platform) Items(classID string, subs []int, year int, sort int, page in
 			cover = c.BackgroundImg
 		}
 		out = append(out, platform.Item{
-			ID:      c.ContentId,
-			Title:   c.Title,
+			ID:       c.ContentId,
+			Title:    c.Title,
 			Subtitle: c.Subtitle,
-			Author:  c.Author,
-			Cover:   cover,
-			Summary: c.Subtitle,
-			Meta:    itemMeta(c),
-			Kind:    "course",
+			Author:   c.Author,
+			Cover:    cover,
+			Summary:  c.Subtitle,
+			Meta:     itemMeta(c),
+			Kind:     "course",
 		})
 	}
 	return out, nil

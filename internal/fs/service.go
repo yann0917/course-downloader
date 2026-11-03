@@ -24,7 +24,7 @@ const (
 	apiLogin            = "/fs-member/user/auth/v100/login"
 	apiSendSms          = "/fs-oneid/verifyCode/api/sendSms"
 	apiUserInfo         = "/fs-member/user/profile/v100/detail"
-	apiClassifyBookList = "/resource-orchestration-system/book/classify/v100/listClassifyBook"
+	apiClassifyBookList = "/fs-webtool/web/book/v100/listClassifyBook"
 	apiBookContent      = "/fs-webtool/web/book/v101/content"
 	apiCourseList       = "/fs-webtool/web/course/v100/courseList"
 	apiCourseInfo       = "/fs-webtool/web/course/v100/content"
