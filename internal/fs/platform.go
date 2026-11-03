@@ -258,7 +258,21 @@ func (p *Platform) bookDetail(bookId int) (*platform.Detail, error) {
 	if fragment := moduleFragment(content, "articles"); fragment > 0 {
 		if module, err := p.client.BookModuleContent(bookId, fragment); err == nil {
 			d.RichText = module.Content
+			d.RichTextTitle = "文字稿"
 		}
+	}
+	// 能下什么格式，是详情接口给的。
+	if d.CanAudio {
+		d.AvailableFormats = append(d.AvailableFormats, formatAudio)
+	}
+	if d.CanVideo {
+		d.AvailableFormats = append(d.AvailableFormats, formatVideo)
+	}
+	if d.CanDoc {
+		d.AvailableFormats = append(d.AvailableFormats, formatDoc)
+	}
+	if d.CanMindmap {
+		d.AvailableFormats = append(d.AvailableFormats, formatMindmap)
 	}
 	return d, nil
 }
@@ -283,6 +297,7 @@ func (p *Platform) courseDetail(courseId int) (*platform.Detail, error) {
 		CanAudio: true,
 		CanVideo: true,
 	}
+	d.AvailableFormats = append(d.AvailableFormats, formatAudio, formatVideo)
 	programs, err := p.client.ProgramList(programListParam{
 		Page:     ProgramPage{PageNo: 1, PageSize: 1000},
 		CourseId: courseId,

@@ -102,6 +102,9 @@ type Detail struct {
 	Groups []ChapterGroup
 	// RichText 是简介或解读文稿的 HTML。
 	RichText string
+	// RichTextTitle 是这段富文本的标题，比如「文字稿」。
+	// 空的话就不单独显示这一段。
+	RichTextTitle string
 	// AudioURL 是整本内容直接播放的音频地址（书籍）。
 	AudioURL string
 	// CanAudio、CanVideo、CanDoc、CanMindmap 说明这个内容支持哪些下载。
@@ -109,6 +112,9 @@ type Detail struct {
 	CanVideo   bool
 	CanDoc     bool
 	CanMindmap bool
+	// AvailableFormats 是这条内容实际能下的格式标识。
+	// 是详情接口给出来的，界面上按它显示可下的东西。
+	AvailableFormats []string
 }
 
 // Format 是一种可下载的格式。

@@ -18,6 +18,8 @@ func waitFor(t *testing.T, tt *ui.Tester, what string, cond func() bool) {
 	t.Helper()
 	for i := 0; i < 200; i++ {
 		if cond() {
+			// 状态变了，再走一帧，让它画出来。
+			tt.Frame()
 			return
 		}
 		time.Sleep(50 * time.Millisecond)
@@ -189,5 +191,75 @@ func TestLiveVistopiaFlow(t *testing.T) {
 	tt.Frame()
 	if len(a.detail.Chapters) > 0 && !tt.HasText(a.detail.Chapters[0].Title) {
 		t.Errorf("详情面板里没有第一章节 %q，文字是 %q", a.detail.Chapters[0].Title, tt.Texts())
+	}
+}
+
+// TestLiveBookDetail 用真的书验证详情面板。
+func TestLiveBookDetail(t *testing.T) {
+	if os.Getenv("LIVE") == "" {
+		t.Skip("设置 LIVE=1 才会真的联网")
+	}
+	dir := t.TempDir()
+	config.SetDir(dir)
+	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), config.SeedYAML(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.Load(); err != nil {
+		t.Fatal(err)
+	}
+
+	a := New()
+	tt := ui.NewTester(a.view, 1180, 760)
+	a.Start()
+	st := a.state()
+	waitFor(t, tt, "取到分类", func() bool { return len(st.cats) > 0 })
+	waitFor(t, tt, "取到书", func() bool { return !st.loading && len(st.items) > 0 })
+	if len(st.items) == 0 {
+		t.Skip("没有书")
+	}
+
+	title := st.items[0].Title
+	r, ok := tt.Find(title)
+	t.Logf("第一本书 %q 位置 %+v ok=%v", title, r, ok)
+	if !ok || r.Y > 700 {
+		t.Skipf("第一本书在屏幕外，跳过: %s", title)
+	}
+	a.detail = nil
+	a.detailID = ""
+	a.detailErr = ""
+	if err := tt.Click(title); err != nil {
+		t.Fatalf("点不到 %q: %v", title, err)
+	}
+	waitFor(t, tt, "打开详情", func() bool { return a.detail != nil || a.detailErr != "" })
+	if a.detailErr != "" {
+		t.Fatalf("取详情出错: %s", a.detailErr)
+	}
+	t.Logf("《%s》 文字稿 %d 字，可用格式 %v", a.detail.Title, len(a.detailMD), a.detail.AvailableFormats)
+	tt.Frame()
+
+	// 面板上要有只有详情接口才有的东西。
+	if !tt.HasText("文字稿") {
+		t.Errorf("面板上没有「文字稿」: %q", tt.Texts())
+	}
+	// 文字稿要真的渲染出来（取第一句话的一部分）。
+	if len(a.detailMD) > 120 {
+		// 找一句正文里的字，看它有没有画出来。
+		// 去掉 Markdown 的标记再找一句正文。
+		line := a.detailMD
+		if i := strings.IndexByte(line, 10); i > 0 {
+			line = line[:i]
+		}
+		line = strings.TrimLeft(line, "#*>- ")
+		if len(line) > 8 && !tt.HasText(line[:8]) {
+			t.Errorf("文字稿没显示出来（找 %q），文字是 %q", line[:8], tt.Texts())
+		}
+	} else {
+		t.Logf("  （这本书的文字稿很短：%q）", a.detailMD)
+	}
+	// 格式按钮按接口给的显示。
+	for _, want := range []string{"MP3 音频"} {
+		if !tt.HasText(want) {
+			t.Errorf("面板上没有 %q: %q", want, tt.Texts())
+		}
 	}
 }

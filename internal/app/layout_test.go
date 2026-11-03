@@ -62,7 +62,7 @@ func TestDetailPanelOnTheRight(t *testing.T) {
 	a.detailID = "book:1"
 	tt := ui.NewTester(a.view, 1180, 760)
 
-	r, ok := tt.Find("下载")
+	r, ok := tt.Find("全部下载")
 	if !ok {
 		t.Fatalf("详情里没有下载按钮，文字是 %q", tt.Texts())
 	}

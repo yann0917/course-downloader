@@ -4,7 +4,9 @@ import (
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 
+	"github.com/yann0917/course-downloader/internal/htmlx"
 	"github.com/yann0917/course-downloader/internal/media"
 	"github.com/yann0917/course-downloader/internal/platform"
 )
@@ -314,8 +316,10 @@ func (a *App) cover(c *ui.Context, url string, width, height float32) ui.Element
 		a.images.fetch(url)
 		return b
 	}
+	// 用 Contain 而不是 Cover：Cover 会裁掉多余的部分，
+	// 书封会被切掉一截，Contain 是整个显示出来。
 	return newBox().Clip().Children(func() {
-		ui.Image(c, src).Fill().Fit(ui.Cover)
+		ui.Image(c, src).Fill().Fit(ui.Contain)
 	})
 }
 
@@ -345,6 +349,10 @@ func (a *App) loadDetail(id string) {
 			}
 			a.detail = d
 			a.detailErr = ""
+			a.detailMD = ""
+			if d.RichText != "" {
+				a.detailMD = htmlx.Html2Md(d.RichText)
+			}
 		})
 	}()
 }
@@ -398,25 +406,71 @@ func (a *App) detailPanel(c *ui.Context) {
 		if d.Summary != "" {
 			ui.Text(c, d.Summary).FontSize(fontBody).TextColor(t.TextMuted).MaxLines(4).LineHeight(1.5)
 		}
+		// 能下什么格式是详情接口给的，按它显示。
+		formats := a.formatsFor(d.ID)
+		if len(formats) > 0 {
+			ui.Row(c).Gap(spaceXS).Wrap().Children(func() {
+				for _, f := range formats {
+					f := f
+					if ui.Button(c, f.Label).FontSize(fontCaption).Padding(3, 8).Clicked() {
+						a.openDownloadFormat(d.ID, d.Title, f.ID)
+					}
+				}
+			})
+		}
 		ui.Row(c).Gap(spaceSM).Children(func() {
-			if ui.PrimaryButton(c, "下载").Clicked() {
+			if ui.PrimaryButton(c, "全部下载").Clicked() {
 				a.openDownload(d.ID, d.Title)
 			}
 			if ui.Button(c, "关闭").Clicked() {
 				a.detail = nil
 				a.detailID = ""
+				a.detailErr = ""
+				a.detailMD = ""
 				a.listState.Selected = nil
 				a.gridState.Selected = nil
 			}
 		})
-		if len(d.Chapters) > 0 {
+		// 章节是课程有的，文字稿是书有的。
+		hasChapters := len(d.Chapters) > 0
+		hasDoc := d.RichTextTitle != "" && len(a.detailMD) > 0
+		if hasChapters || hasDoc {
 			hairline(c)
-			ui.Text(c, "章节").FontWeight(weightSemibold).FontSize(fontBody)
+			if hasChapters {
+				ui.Text(c, "章节").FontWeight(weightSemibold).FontSize(fontBody)
+			}
+			if hasDoc {
+				ui.Text(c, d.RichTextTitle).FontWeight(weightSemibold).FontSize(fontBody)
+			}
 			ui.Scroll(c).Grow(1).Children(func() {
-				a.chapterList(c, d)
+				if hasChapters {
+					a.chapterList(c, d)
+				}
+				if hasDoc {
+					markdown.View(c, a.detailMD, &a.mdOpts)
+				}
 			})
 		}
 	})
+}
+
+// formatsFor 是这条内容能下的格式，按详情接口给的标志过滤。
+func (a *App) formatsFor(id string) []platform.Format {
+	all := a.platform().Formats(id)
+	d := a.detail
+	if d == nil || len(d.AvailableFormats) == 0 {
+		return all
+	}
+	out := make([]platform.Format, 0, len(all))
+	for _, f := range all {
+		for _, ok := range d.AvailableFormats {
+			if f.ID == ok {
+				out = append(out, f)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // chapterList 是详情里的章节列表，一行一条，中间用细线分开。

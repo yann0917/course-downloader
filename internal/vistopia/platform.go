@@ -211,6 +211,8 @@ func (p *Platform) Detail(id string) (*platform.Detail, error) {
 		RichText: detail.Subtitle,
 		CanAudio: true,
 		CanDoc:   true,
+		// 看理想能下音频、Markdown 和 PDF。
+		AvailableFormats: []string{formatAudio, formatDoc, formatPDF},
 	}
 	// 分辑标题来自课程详情里的 catalog，章节按 catalog_id 归组。
 	titles := map[string]string{}

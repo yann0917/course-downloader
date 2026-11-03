@@ -132,8 +132,7 @@ func (a *App) downloadModal(c *ui.Context) {
 		return
 	}
 	t := c.Theme()
-	p := a.platform()
-	formats := p.Formats(a.downloadTarget)
+	formats := a.formatsFor(a.downloadTarget)
 	if len(formats) == 0 {
 		return
 	}
