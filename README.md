@@ -25,6 +25,8 @@
 
 ## ✨ 界面
 
+![应用图标](resources/icon.png)
+
 ![主界面](docs/screenshots/1-library.png)
 
 整体是桌面软件的三栏结构，跟着系统的明暗和强调色走。
@@ -74,8 +76,11 @@ go tool mygo build
 # 本地开发，热重载
 go tool mygo dev
 
-# 跑测试
-go test ./...
+# 打包
+go tool mygo build
+
+# 应用图标放在 resources/icon.png，要正方形 PNG，mygo 会自己切出各个尺寸。
+# 形状和留白按 macOS 的规矩来：图形占画布的 80%，四角透明。
 
 # 真连上游的测试（会真的下载文件）
 LIVE=1 go test -run TestLive ./...
