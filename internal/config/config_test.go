@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -145,4 +146,31 @@ func TestConfigNotInAppDir(t *testing.T) {
 		t.Errorf("配置文件 %q 不在用户配置目录 %q 里", defaultFile, base)
 	}
 	t.Logf("配置文件在 %s", defaultFile)
+}
+
+// TestDirNameMatchesSlug 配置目录的名字要跟 mygo.json 里的 slug 一致。
+//
+// mygo 只在打包的时候用 slug，程序运行时拿不到它，
+// 所以这里用测试盯着两边别改岔了。
+func TestDirNameMatchesSlug(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "mygo.json"))
+	if err != nil {
+		t.Skipf("读不到 mygo.json: %v", err)
+	}
+	var cfg struct {
+		Name string `json:"name"`
+		Slug string `json:"slug"`
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		t.Fatalf("mygo.json 解析失败: %v", err)
+	}
+	if cfg.Slug == "" {
+		t.Fatal("mygo.json 里没有 slug")
+	}
+	if appDirName != cfg.Slug {
+		t.Errorf("配置目录名 %q 跟 mygo.json 的 slug %q 不一致", appDirName, cfg.Slug)
+	}
+	if got := filepath.Base(DefaultDir()); got != cfg.Slug {
+		t.Errorf("默认配置目录 %q 跟 mygo.json 的 slug %q 不一致", got, cfg.Slug)
+	}
 }

@@ -87,8 +87,11 @@ func Dir() string {
 }
 
 // appDirName 是应用在系统用户数据目录里的名字。
-// 和 mygo.json 里的 slug 一致，这样开发和打包出来的版本用的是同一个目录，
+//
+// 必须跟 mygo.json 里的 slug 一致，这样开发和打包出来的版本用的是同一个目录，
 // 不会因为可执行文件的名字变了就把配置弄丢。
+// mygo 只在打包的时候用 slug，运行时拿不到，
+// 所以有 TestDirNameMatchesSlug 这个测试盯着两边别改岔了。
 //
 // 注意：配置文件不能放在应用自己的目录里。
 // 打包出来是 .app，装到 /Applications 之后那个目录是只读的，
