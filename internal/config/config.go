@@ -89,6 +89,11 @@ func Dir() string {
 // appDirName 是应用在系统用户数据目录里的名字。
 // 和 mygo.json 里的 slug 一致，这样开发和打包出来的版本用的是同一个目录，
 // 不会因为可执行文件的名字变了就把配置弄丢。
+//
+// 注意：配置文件不能放在应用自己的目录里。
+// 打包出来是 .app，装到 /Applications 之后那个目录是只读的，
+// 而且 macOS 还会重签名它，往里面写东西迟早出问题。
+// 用户数据目录才是给应用写数据的地方。
 const appDirName = "course-downloader"
 
 // dirLocked 返回配置目录，调用时已经拿着锁。
@@ -96,6 +101,12 @@ func dirLocked() string {
 	if dir != "" {
 		return dir
 	}
+	dir = defaultDir()
+	return dir
+}
+
+// defaultDir 算出默认的配置目录：系统的用户数据目录下面。
+func defaultDir() string {
 	base, err := os.UserConfigDir()
 	if err != nil || base == "" {
 		home, herr := os.UserHomeDir()
@@ -104,8 +115,12 @@ func dirLocked() string {
 		}
 		base = filepath.Join(home, ".config")
 	}
-	dir = filepath.Join(base, appDirName)
-	return dir
+	return filepath.Join(base, appDirName)
+}
+
+// DefaultDir 返回默认的配置目录，不受 SetDir 的影响。
+func DefaultDir() string {
+	return defaultDir()
 }
 
 // File 返回配置文件路径。
@@ -132,7 +147,13 @@ func Load() error {
 func loadLocked() error {
 	loaded = true
 	path := filepath.Join(dirLocked(), "config.yaml")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	// 目录里有密钥和令牌，只给本人读写。
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	// 目录可能是之前就建好的，权限不对的话这里再收一次。
+	if err := os.Chmod(dir, 0o700); err != nil {
 		return err
 	}
 	data, err := os.ReadFile(path)
@@ -175,7 +196,13 @@ func Save() error {
 // writeLocked 把配置写回磁盘，调用时已经拿着锁。
 func writeLocked() error {
 	path := filepath.Join(dirLocked(), "config.yaml")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	// 目录里有密钥和令牌，只给本人读写。
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	// 目录可能是之前就建好的，权限不对的话这里再收一次。
+	if err := os.Chmod(dir, 0o700); err != nil {
 		return err
 	}
 	data, err := yaml.Marshal(conf)

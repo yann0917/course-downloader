@@ -141,8 +141,25 @@ Windows 的凭据管理器），读的是系统加密过的版本，不是一个
 下载的是你自己的内容，要放在看得见、找得到的地方，所以不放应用自己的目录里。
 在「设置」里可以改成别的位置。
 
-配置文件另算，在系统的用户数据目录里，不在下载目录里：
-`~/Library/Application Support/course-downloader/config.yaml`（macOS）。
+### 配置文件放哪儿
+
+配置文件**不在应用自己的目录里**，在系统的用户数据目录：
+
+| 系统 | 位置 |
+|---|---|
+| macOS | `~/Library/Application Support/course-downloader/` |
+| Linux | `$XDG_CONFIG_HOME/course-downloader/`（默认 `~/.config/course-downloader/`） |
+| Windows | `%AppData%\course-downloader\` |
+
+这个目录里有 `config.yaml`（配置和令牌）和 `window-state.json`（窗口位置），
+目录权限是 `700`，只有本人能读写。
+
+为什么不放在应用目录里：打包出来是 `.app`，装到 `/Applications` 之后
+那个目录是只读的，而且 macOS 还会重签名它，往里面写东西迟早出问题。
+两个原项目都是把 `config.yaml` 放在可执行文件旁边（`fs-gui` 的
+`GetExecutablePath()`、`vistopia-gui` 的 `AppDir()`），移植的时候没有沿用。
+
+在「设置 → 文件位置」里能看到配置文件的完整路径，也能直接打开。
 
 ```
 output/

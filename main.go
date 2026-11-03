@@ -17,6 +17,8 @@ func main() {
 	if err := config.Load(); err != nil {
 		log.Printf("读取配置失败: %v", err)
 	}
+	// 窗口状态跟配置放在一起，应用的数据都在一个目录里。
+	mygo.App.SetWindowStateStore(config.WindowStateStore())
 	a := app.New()
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
