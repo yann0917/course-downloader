@@ -209,6 +209,7 @@ func (a *App) view(c *ui.Context) {
 
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
 		a.sidebar(c)
+		ui.Divider(c).Background(t.Border)
 		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
 			a.toolbar(c)
 			ui.Divider(c).Background(t.Border)
@@ -228,13 +229,10 @@ func (a *App) view(c *ui.Context) {
 
 // sidebar 是左边的导航：平台、分类，还有下载任务和设置。
 func (a *App) sidebar(c *ui.Context) {
-	t := c.Theme()
 	sb := ui.Sidebar(c, &a.sideSel, func() {
 		// 顶上放应用的名字，跟右边的主区域分开。
-		ui.Row(c).Padding(spaceMD, spaceLG, spaceSM, spaceLG).Gap(spaceSM).AlignItems(ui.Center).Children(func() {
-			iconBadge(c, platform.FS, 26)
-			ui.Text(c, "课程下载器").FontSize(13).Bold()
-		})
+		ui.Text(c, "课程下载器").FontSize(fontBody).FontWeight(weightSemibold).
+			Padding(spaceMD, spaceLG, spaceXS, spaceLG)
 		ui.SidebarSection(c, "平台", nil, func() {
 			for _, p := range a.platforms {
 				ui.SidebarItem(c, "platform:"+string(p.ID()), platformIcon(string(p.ID())), p.Name())
@@ -250,7 +248,7 @@ func (a *App) sidebar(c *ui.Context) {
 			ui.SidebarItem(c, "nav:"+sectionDownloads, iconDownload, "下载任务")
 			ui.SidebarItem(c, "nav:"+sectionSettings, iconSettings, "设置")
 		})
-	}).Width(216).FillHeight().Background(t.Surface)
+	}).Width(200).FillHeight()
 
 	if sb.Changed() {
 		a.onSidebarChanged()
@@ -308,20 +306,21 @@ func (a *App) toolbar(c *ui.Context) {
 
 	// FillWidth 而不是 Fill：顶栏只占满宽度，高度按内容来，
 	// 用 Fill 会把整列的高度吃光，下面的内容就没地方了。
-	ui.Row(c).FillWidth().Height(56).PaddingX(spaceXL).Gap(spaceMD).AlignItems(ui.Center).Children(func() {
-		iconBadge(c, p.ID(), 30)
-		// 名字不能换行：窗口一窄，换行会把字挤成一竖列。
-		ui.Column(c).Gap(0).MinWidth(0).Children(func() {
-			ui.Text(c, p.Name()).FontSize(15).Bold().TextColor(accent).SingleLine()
-			ui.Text(c, a.sectionTitle()).FontSize(11).TextColor(t.TextMuted).SingleLine()
+	ui.Row(c).FillWidth().Height(52).PaddingX(spaceXL).Gap(spaceMD).AlignItems(ui.Center).Children(func() {
+		// 平台用小字标色，当前在哪用大字，二者不抢。
+		ui.Row(c).Gap(spaceSM).AlignItems(ui.Baseline).Children(func() {
+			ui.Text(c, p.Name()).FontSize(fontCaption).FontWeight(weightMedium).
+				TextColor(accent).SingleLine()
+			ui.Text(c, a.sectionTitle()).FontSize(fontHeading).FontWeight(weightSemibold).
+				TextColor(t.Text).SingleLine()
 		})
 		ui.Spacer(c)
 		if a.section == sectionLibrary {
-			// 搜索框最多 240 宽，窗口窄的时候先让它缩。
-			if ui.SearchField(c, &st.query).Basis(120).Grow(1).MaxWidth(240).Changed() {
+			// 搜索框最多 280 宽，窗口窄的时候先让它缩。
+			if ui.SearchField(c, &st.query).Basis(120).Grow(1).MaxWidth(280).Changed() {
 				a.clearSelection()
 			}
-			segmented(c, &a.viewMode, []string{"网格", "列表"}, nil)
+			ui.Segmented(c, &a.viewMode, "网格", "列表").Label("视图")
 		}
 		if p.LoggedIn() {
 			user := p.User()

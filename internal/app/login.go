@@ -22,16 +22,14 @@ func (a *App) loginModal(c *ui.Context) {
 	t := c.Theme()
 	ui.Modal(c, &a.loginOpen, func() {
 		ui.Column(c).Width(380).Padding(spaceXL).Gap(spaceMD).Children(func() {
-			ui.Row(c).Gap(spaceMD).AlignItems(ui.Center).Children(func() {
-				iconBadge(c, p.ID(), 34)
-				ui.Column(c).Gap(0).Children(func() {
-					ui.Text(c, "登录 "+p.Name()).Bold().FontSize(15)
-					ui.Text(c, "两个平台的账号是分开的，各登各的").FontSize(11).TextColor(t.TextMuted)
-				})
+			ui.Column(c).Gap(spaceXS).Children(func() {
+				ui.Text(c, "登录 "+p.Name()).FontWeight(weightSemibold).FontSize(fontHeading)
+				ui.Text(c, "两个平台的账号是分开的，各登各的").FontSize(fontCaption).TextColor(t.TextMuted)
 			})
+			hairline(c)
 			// 分段控件靠左，不要撑满整个弹窗。
 			ui.Row(c).Children(func() {
-				segmented(c, &a.loginMode, []string{"验证码登录", "密码登录"}, nil)
+				ui.Segmented(c, &a.loginMode, "验证码登录", "密码登录").Label("登录方式")
 				ui.Spacer(c)
 			})
 			ui.TextInput(c, &a.loginPhone).Placeholder("手机号").Label("手机号")
@@ -50,7 +48,7 @@ func (a *App) loginModal(c *ui.Context) {
 				ui.TextInput(c, &a.loginPassword).Placeholder("密码").Password().Label("密码")
 			}
 			if a.loginErr != "" {
-				ui.Text(c, a.loginErr).TextColor(t.Danger).FontSize(12)
+				ui.Text(c, a.loginErr).TextColor(t.Danger).FontSize(fontBody)
 			}
 			ui.Row(c).Gap(spaceSM).Justify(ui.End).Children(func() {
 				if ui.Button(c, "取消").Clicked() {

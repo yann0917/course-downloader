@@ -11,14 +11,13 @@ import (
 
 // libraryView 是主区域的内容页面：筛选条、内容、详情。
 func (a *App) libraryView(c *ui.Context) {
-	t := c.Theme()
 	ui.Column(c).Grow(1).FillHeight().Children(func() {
 		a.filterBar(c)
-		ui.Divider(c).Background(t.Border)
+		hairline(c)
 		ui.Row(c).Grow(1).FillHeight().Children(func() {
 			a.contentArea(c)
 			if a.detail != nil || a.detailErr != "" {
-				ui.Divider(c).Background(t.Border)
+				hairline(c)
 				a.detailPanel(c)
 			}
 		})
@@ -27,26 +26,26 @@ func (a *App) libraryView(c *ui.Context) {
 
 // filterBar 是筛选条。
 //
-// 子分类常有十来个，年份更多，一行根本放不下，
-// 所以子分类放在可以横向滚动的条里，年份用下拉框，
-// 右边固定是数量和排序，不会被滚走。
+// 子分类常有十来个，年份更多，全挤在一行的话后面的就够不着了。
+// 所以子分类自己占一行，放不下就换行（Wrap），全都看得见点得到；
+// 年份有十来个，收到下拉框里。
+// 第二行放年份、数量和排序。
 func (a *App) filterBar(c *ui.Context) {
 	t := c.Theme()
 	st := a.state()
 	cat, hasCat := a.currentCat()
-	ui.Column(c).FillWidth().PaddingX(spaceXL).PaddingY(spaceSM).Gap(spaceSM).Children(func() {
+	ui.Column(c).FillWidth().PaddingX(spaceXL).PaddingY(spaceMD).Gap(spaceMD).Children(func() {
 		if hasCat && len(cat.Subs) > 0 {
-			// 子分类自己占一行，放不下就换行，全都看得见点得到。
-			ui.Row(c).Wrap().Gap(spaceSM).Children(func() {
+			ui.Row(c).Wrap().Gap(spaceMD).Children(func() {
 				for _, sub := range cat.Subs {
-					chip(c, sub.Name, st.subID == sub.ID, func() {
+					filterItem(c, sub.Name, st.subID == sub.ID, func() {
 						st.subID = sub.ID
 						a.loadItems(true)
 					})
 				}
 			})
 		}
-		ui.Row(c).FillWidth().Gap(spaceSM).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).FillWidth().Gap(spaceMD).AlignItems(ui.Center).Children(func() {
 			if hasCat && len(cat.Years) > 0 {
 				a.yearSelect(c, cat)
 			}
@@ -54,12 +53,14 @@ func (a *App) filterBar(c *ui.Context) {
 			if st.loading {
 				ui.Spinner(c)
 			}
-			ui.Text(c, itoa(len(st.items))+" 条").FontSize(11).TextColor(t.TextMuted)
-			segmented(c, &st.sortIdx, []string{"最新", "最热"}, func(i int) { a.setSort(i) })
+			ui.Text(c, itoa(len(st.items))+" 条").FontSize(fontCaption).TextColor(t.TextMuted)
 			if st.hasMore && !st.loading {
-				if ui.Button(c, "加载更多").FontSize(12).Padding(4, 10).Radius(6).Clicked() {
+				if ui.Button(c, "更多").FontSize(fontCaption).Padding(2, 8).Clicked() {
 					a.loadItems(false)
 				}
+			}
+			if ui.Segmented(c, &st.sortIdx, "最新", "最热").Label("排序").Changed() {
+				a.loadItems(true)
 			}
 		})
 	})
@@ -72,7 +73,7 @@ func (a *App) yearSelect(c *ui.Context, cat platform.Category) {
 	st := a.state()
 	labels := make([]string, 0, len(cat.Years))
 	for _, y := range cat.Years {
-		labels = append(labels, y.Name)
+		labels = append(labels, yearLabel(y))
 	}
 	// 换分类之后年份要重置，不然下拉框里可能没有当前这一项。
 	if !contains(labels, st.yearLabel) {
@@ -83,34 +84,33 @@ func (a *App) yearSelect(c *ui.Context, cat platform.Category) {
 		st.yearLabel = labels[0]
 	}
 	for _, y := range cat.Years {
-		if y.Name == st.yearLabel {
+		if yearLabel(y) == st.yearLabel {
 			st.year = y.ID
 			break
 		}
 	}
-	// 自己画下拉框，这样能显示「年份：2024年」，
+	// 自己画下拉框：能显示「年份：2024年」，
 	// 也不会跟子分类里的「全部」撞名字。
 	sel := ui.SelectBase(c, &st.yearLabel)
-	sel.Trigger.Gap(6).Padding(4, 10).Radius(6).Border(1, t.Border).Background(t.Background).Children(func() {
-		ui.Text(c, "年份："+st.yearLabel).FontSize(12)
-		ui.Icon(c, iconChevron).FontSize(12).TextColor(t.TextMuted)
+	sel.Trigger.Gap(spaceXS).Padding(2, 6).Radius(t.Radius).Children(func() {
+		ui.Text(c, "年份："+st.yearLabel).FontSize(fontCaption).TextColor(t.Text)
+		ui.Icon(c, iconChevron).FontSize(iconSM).TextColor(t.TextMuted)
 	})
 	sel.Popup(func(panel ui.Element) {
-		panel.Margin(4, 0, 0, 0).Padding(4).Radius(8).Background(t.Background).Border(1, t.Border)
-		panel.Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 0.15))
+		panel.Margin(4, 0, 0, 0).Padding(4).Radius(t.Radius).Background(t.Surface).Border(1, t.Border)
 		for _, y := range cat.Years {
-			item := sel.Item(y.Name).Gap(8).Padding(5, 10).Radius(6)
+			item := sel.Item(yearLabel(y)).Gap(spaceSM).Padding(5, 10).Radius(t.Radius)
 			if item.Highlighted() {
 				item.Background(t.Accent).TextColor(t.AccentText)
 			}
 			item.Children(func() {
-				ui.Text(c, y.Name).FontSize(12)
+				ui.Text(c, yearLabel(y)).FontSize(fontBody)
 			})
 		}
 	})
 	if sel.Trigger.Changed() {
 		for _, y := range cat.Years {
-			if y.Name == st.yearLabel {
+			if yearLabel(y) == st.yearLabel {
 				st.year = y.ID
 				break
 			}
@@ -119,14 +119,13 @@ func (a *App) yearSelect(c *ui.Context, cat platform.Category) {
 	}
 }
 
-// contains 看列表里有没有这一项。
-func contains(list []string, want string) bool {
-	for _, s := range list {
-		if s == want {
-			return true
-		}
+// yearLabel 把接口返回的年份名字变成界面上显示的。
+// 接口里「不限」叫「全部」，跟子分类的「全部」重名，改成「不限」。
+func yearLabel(y platform.Year) string {
+	if y.ID == 0 {
+		return "不限"
 	}
-	return false
+	return y.Name
 }
 
 // contentArea 是内容区：网格或者列表，看用户选的。
@@ -154,7 +153,7 @@ func (a *App) contentArea(c *ui.Context) {
 		a.gridState.Selected = &a.selectedItem
 	}
 
-	grid := ui.GridView(c, &a.gridState, len(items), 172, 276, func(i int) {
+	grid := ui.GridView(c, &a.gridState, len(items), 172, 296, func(i int) {
 		if i >= len(items) {
 			return
 		}
@@ -167,56 +166,58 @@ func (a *App) contentArea(c *ui.Context) {
 			a.openItem(items[idx].ID)
 		}
 	}
-
 }
 
-// contentCard 是一张内容卡片：封面、标题、作者，下面是元信息和下载按钮。
+// contentCard 是一张内容卡片。
+// 卡片本身没有边框也没有底色，就封面加两行字，
+// 靠留白分组，不是靠画一个框。
 func (a *App) contentCard(c *ui.Context, it platform.Item, index int, selected bool) {
 	t := c.Theme()
-	border := t.Border
-	if selected {
-		border = t.Accent
-	}
+	var btn, cover ui.Element
 
-	// 按钮要在卡片里面建：元素在哪儿建，就归谁管。
-	// Column 之后要重新对齐，不然里面的文字会居中。
-	var btn ui.Element
-	card := ui.Column(c).FillWidth().Radius(10).Border(1, border).Background(t.Background).
-		Padding(spaceSM).Gap(spaceSM).Children(func() {
+	ui.Column(c).FillWidth().Gap(spaceSM).Children(func() {
 		// 封面和标题点一下打开详情。
-		btn = ui.ButtonBase(c).Column().AlignItems(ui.Stretch).FillWidth().Gap(spaceXS)
+		btn = ui.ButtonBase(c).Column().AlignItems(ui.Stretch).FillWidth().Gap(spaceSM)
 		btn.Children(func() {
-			a.cover(c, it.Cover, 0, 170)
-			ui.Text(c, it.Title).FontSize(13).Bold().MaxLines(2).LineHeight(1.25)
+			cover = a.cover(c, it.Cover, 0, 220)
+			ui.Text(c, it.Title).FontSize(fontTitle).FontWeight(weightSemibold).
+				MaxLines(2).LineHeight(1.35).TextColor(t.Text)
 		})
-		// 底下是作者、时间和下载按钮。
+		// 底下是作者、时间和一个只有图标的下载按钮。
 		ui.Row(c).Gap(spaceXS).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Grow(1).Gap(0).Children(func() {
-				if it.Author != "" {
-					ui.Text(c, it.Author).FontSize(11).TextColor(t.TextMuted).SingleLine()
-				}
-				if it.Meta != "" {
-					ui.Text(c, it.Meta).FontSize(11).TextColor(t.TextMuted).SingleLine()
-				}
-			})
-			if ui.Button(c, "").Label("下载 " + it.Title).Tooltip("下载").Children(func() {
-				ui.Icon(c, iconDownload).FontSize(iconSM)
-			}).Clicked() {
-				a.openDownload(it.ID, it.Title)
-			}
+			ui.Text(c, itemMeta(it)).FontSize(fontCaption).TextColor(t.TextMuted).Grow(1).SingleLine()
+			iconButton(c, iconDownload, "下载 "+it.Title, func() { a.openDownload(it.ID, it.Title) })
 		})
 	})
-	// 点封面或标题打开详情。
+	if selected {
+		cover.Border(2, t.Accent)
+	}
+	// 指过去的时候封面轻轻浮起来。
+	if btn.Hovered() {
+		cover.Shadow(0, 2, 10, 0, ui.RGBA(0, 0, 0, 0.14))
+	}
 	if btn.Clicked() {
 		a.selectedItem = index
 		a.openItem(it.ID)
 	}
-	if btn.Hovered() {
-		card.Background(t.SurfaceHover)
-	}
 }
 
-// contentList 是列表视图：一行一条。
+// itemMeta 把作者和时间拼成一行小字。
+func itemMeta(it platform.Item) string {
+	out := ""
+	if it.Author != "" {
+		out = it.Author
+	}
+	if it.Meta != "" {
+		if out != "" {
+			out += " · "
+		}
+		out += it.Meta
+	}
+	return out
+}
+
+// contentList 是列表视图：一行一条，中间用细线分开。
 func (a *App) contentList(c *ui.Context, items []platform.Item) {
 	t := c.Theme()
 	st := a.state()
@@ -236,27 +237,16 @@ func (a *App) contentList(c *ui.Context, items []platform.Item) {
 			return
 		}
 		it := items[i]
-		row := ui.Row(c).Key(it.ID).Gap(spaceMD).Padding(spaceSM, spaceMD).AlignItems(ui.Center).Radius(8).Children(func() {
-			a.cover(c, it.Cover, 34, 44)
+		row := ui.Row(c).Key(it.ID).Gap(spaceMD).Padding(spaceSM, spaceMD).AlignItems(ui.Center).Children(func() {
+			a.cover(c, it.Cover, 30, 40)
 			ui.Column(c).Grow(1).Gap(2).Children(func() {
-				ui.Text(c, it.Title).SingleLine().Bold().FontSize(13)
-				ui.Row(c).Gap(spaceSM).Children(func() {
-					if it.Author != "" {
-						ui.Text(c, it.Author).SingleLine().TextColor(t.TextMuted).FontSize(11)
-					}
-					if it.Meta != "" {
-						ui.Text(c, it.Meta).SingleLine().TextColor(t.TextMuted).FontSize(11)
-					}
-				})
+				ui.Text(c, it.Title).SingleLine().FontWeight(weightSemibold).FontSize(fontTitle)
+				ui.Text(c, itemMeta(it)).SingleLine().TextColor(t.TextMuted).FontSize(fontCaption)
 			})
-			if ui.Button(c, "").Label("下载 " + it.Title).Tooltip("下载").Children(func() {
-				ui.Icon(c, iconDownload).FontSize(iconSM)
-			}).Clicked() {
-				a.openDownload(it.ID, it.Title)
-			}
+			iconButton(c, iconDownload, "下载 "+it.Title, func() { a.openDownload(it.ID, it.Title) })
 		})
-		if row.Hovered() {
-			row.Background(t.SurfaceHover)
+		if i > 0 {
+			row.BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
 		}
 	}).Grow(1).FillHeight()
 
@@ -282,49 +272,49 @@ func (a *App) emptyState(c *ui.Context) {
 		switch {
 		case st.loading:
 			ui.Spinner(c)
-			ui.Text(c, "正在加载…").FontSize(12).TextColor(t.TextMuted)
+			ui.Text(c, "正在加载…").FontSize(fontBody).TextColor(t.TextMuted)
 		case st.err != "":
-			ui.Icon(c, iconAlert).FontSize(iconXL).TextColor(t.Danger)
-			ui.Text(c, st.err).FontSize(12).TextColor(t.Danger).MaxLines(3).TextAlign(ui.Center)
+			ui.Icon(c, iconAlert).FontSize(iconLG).TextColor(t.Danger)
+			ui.Text(c, st.err).FontSize(fontBody).TextColor(t.Danger).MaxLines(3).TextAlign(ui.Center)
 		case st.catID == "":
 			ui.Spinner(c)
-			ui.Text(c, "正在取分类…").FontSize(12).TextColor(t.TextMuted)
+			ui.Text(c, "正在取分类…").FontSize(fontBody).TextColor(t.TextMuted)
 		default:
-			ui.Icon(c, iconSearch).FontSize(iconXL).TextColor(t.TextMuted)
-			ui.Text(c, "这里还没有内容，换个分类看看").FontSize(12).TextColor(t.TextMuted)
+			ui.Icon(c, iconSearch).FontSize(iconLG).TextColor(t.TextMuted)
+			ui.Text(c, "这里还没有内容，换个分类看看").FontSize(fontBody).TextColor(t.TextMuted)
 		}
 	})
 }
 
 // cover 显示封面图，图片还没下下来时先占个位。
 // 宽度给 0 就是撑满所在的那一列。
-func (a *App) cover(c *ui.Context, url string, width, height float32) {
+func (a *App) cover(c *ui.Context, url string, width, height float32) ui.Element {
 	t := c.Theme()
 	newBox := func() ui.Element {
-		b := ui.Box(c).Height(height).Radius(8)
+		b := ui.Box(c).Height(height).Radius(t.Radius)
 		if width > 0 {
 			b = b.Width(width)
 		} else {
 			b = b.FillWidth()
 		}
-		return b.Background(t.Surface)
+		// 封面给一道细边，不然在纸一样的背景上看不出边界。
+		return b.Background(t.Surface).Border(1, t.Border)
 	}
 	if url == "" {
-		newBox().Center().Children(func() {
-			ui.Icon(c, iconBook).FontSize(iconXL).TextColor(t.TextMuted)
+		return newBox().Center().Children(func() {
+			ui.Icon(c, iconBook).FontSize(iconLG).TextColor(t.TextMuted)
 		})
-		return
 	}
 	src := a.images.get(url)
 	if src == nil {
 		// 还没下下来，先放个图标占位。
-		newBox().Center().Children(func() {
-			ui.Icon(c, iconBook).FontSize(iconXL).TextColor(t.TextMuted)
+		b := newBox().Center().Children(func() {
+			ui.Icon(c, iconBook).FontSize(iconLG).TextColor(t.TextMuted)
 		})
 		a.images.fetch(url)
-		return
+		return b
 	}
-	newBox().Clip().Children(func() {
+	return newBox().Clip().Children(func() {
 		ui.Image(c, src).Fill().Fit(ui.Cover)
 	})
 }
@@ -371,13 +361,13 @@ func (a *App) detailPanel(c *ui.Context) {
 	d := a.detail
 	if d == nil {
 		// 还没取到，或者取的时候出错了。
-		ui.Column(c).Width(320).FillHeight().Padding(spaceLG).Gap(spaceSM).Children(func() {
+		ui.Column(c).Width(320).FillHeight().Padding(spaceXL).Gap(spaceSM).Children(func() {
 			if a.detailErr != "" {
-				ui.Icon(c, iconAlert).FontSize(iconXL).TextColor(t.Danger)
-				ui.Text(c, a.detailErr).FontSize(12).TextColor(t.Danger).MaxLines(8)
+				ui.Icon(c, iconAlert).FontSize(iconLG).TextColor(t.Danger)
+				ui.Text(c, a.detailErr).FontSize(fontBody).TextColor(t.Danger).MaxLines(8)
 			} else {
 				ui.Spinner(c)
-				ui.Text(c, "正在取详情…").FontSize(12).TextColor(t.TextMuted)
+				ui.Text(c, "正在取详情…").FontSize(fontBody).TextColor(t.TextMuted)
 			}
 			ui.Spacer(c)
 			if ui.Button(c, "关闭").Clicked() {
@@ -390,23 +380,23 @@ func (a *App) detailPanel(c *ui.Context) {
 		})
 		return
 	}
-	ui.Column(c).Width(320).FillHeight().Padding(spaceLG).Gap(spaceMD).Children(func() {
+	ui.Column(c).Width(340).FillHeight().Padding(spaceXL).Gap(spaceMD).Children(func() {
 		ui.Row(c).Gap(spaceMD).AlignItems(ui.Start).Children(func() {
 			if d.Cover != "" {
-				a.cover(c, d.Cover, 84, 120)
+				a.cover(c, d.Cover, 84, 112)
 			}
 			ui.Column(c).Grow(1).Gap(spaceXS).Children(func() {
-				ui.Text(c, d.Title).Bold().FontSize(15).MaxLines(3)
+				ui.Text(c, d.Title).FontWeight(weightSemibold).FontSize(fontHeading).MaxLines(3)
 				if d.Author != "" {
-					ui.Text(c, d.Author).TextColor(t.TextMuted).FontSize(12)
+					ui.Text(c, d.Author).TextColor(t.TextMuted).FontSize(fontBody)
 				}
 				if d.Meta != "" {
-					ui.Text(c, d.Meta).TextColor(t.TextMuted).FontSize(11)
+					ui.Text(c, d.Meta).TextColor(t.TextMuted).FontSize(fontCaption)
 				}
 			})
 		})
 		if d.Summary != "" {
-			ui.Text(c, d.Summary).FontSize(12).TextColor(t.TextMuted).MaxLines(4).LineHeight(1.4)
+			ui.Text(c, d.Summary).FontSize(fontBody).TextColor(t.TextMuted).MaxLines(4).LineHeight(1.5)
 		}
 		ui.Row(c).Gap(spaceSM).Children(func() {
 			if ui.PrimaryButton(c, "下载").Clicked() {
@@ -420,8 +410,8 @@ func (a *App) detailPanel(c *ui.Context) {
 			}
 		})
 		if len(d.Chapters) > 0 {
-			ui.Divider(c).Background(t.Border)
-			ui.Text(c, "章节 ("+itoa(len(d.Chapters))+")").Bold().FontSize(12)
+			hairline(c)
+			ui.Text(c, "章节").FontWeight(weightSemibold).FontSize(fontBody)
 			ui.Scroll(c).Grow(1).Children(func() {
 				a.chapterList(c, d)
 			})
@@ -429,30 +419,28 @@ func (a *App) detailPanel(c *ui.Context) {
 	})
 }
 
-// chapterList 是详情里的章节列表。
+// chapterList 是详情里的章节列表，一行一条，中间用细线分开。
 func (a *App) chapterList(c *ui.Context, d *platform.Detail) {
 	t := c.Theme()
 	currentGroup := ""
-	for _, ch := range d.Chapters {
+	for i, ch := range d.Chapters {
 		if ch.GroupID != currentGroup {
 			currentGroup = ch.GroupID
-			ui.Text(c, currentGroup).TextColor(t.TextMuted).FontSize(11).Bold().Padding(spaceSM, 0, spaceXS, 0)
+			ui.Text(c, currentGroup).TextColor(t.TextMuted).FontSize(fontCaption).
+				FontWeight(weightMedium).Padding(spaceSM, 0, spaceXS, 0)
 		}
 		ch := ch
-		row := ui.Row(c).Key(d.ID+"/"+ch.ID).Gap(spaceSM).Padding(4, spaceXS).AlignItems(ui.Center).Radius(6).Children(func() {
-			ui.Text(c, ch.Seq).TextColor(t.TextMuted).FontSize(11).Width(28)
-			ui.Text(c, ch.Title).Grow(1).SingleLine().FontSize(12)
+		row := ui.Row(c).Key(d.ID+"/"+ch.ID).Gap(spaceSM).Padding(spaceXS, 0).
+			AlignItems(ui.Center).Children(func() {
+			ui.Text(c, ch.Seq).TextColor(t.TextMuted).FontSize(fontCaption).Width(28)
+			ui.Text(c, ch.Title).Grow(1).SingleLine().FontSize(fontBody)
 			if ch.Duration > 0 {
-				ui.Text(c, media.FormatSeconds(ch.Duration)).TextColor(t.TextMuted).FontSize(11)
+				ui.Text(c, media.FormatSeconds(ch.Duration)).TextColor(t.TextMuted).FontSize(fontCaption)
 			}
-			if ui.Button(c, "").Label("下载 " + ch.Title).Tooltip("下载这一节").Children(func() {
-				ui.Icon(c, iconDownload).FontSize(iconSM)
-			}).Clicked() {
-				a.openChapterDownload(d, ch)
-			}
+			iconButton(c, iconDownload, "下载 "+ch.Title, func() { a.openChapterDownload(d, ch) })
 		})
-		if row.Hovered() {
-			row.Background(t.SurfaceHover)
+		if i > 0 {
+			row.BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
 		}
 	}
 }
@@ -474,6 +462,16 @@ func (a *App) openChapterDownload(d *platform.Detail, ch platform.Chapter) {
 	a.downloadFormat = formats[0].ID
 	a.downloadChapter = ch.ID
 	a.downloadOpen = true
+}
+
+// contains 看列表里有没有这一项。
+func contains(list []string, want string) bool {
+	for _, s := range list {
+		if s == want {
+			return true
+		}
+	}
+	return false
 }
 
 // itoa 把整数转成字符串。

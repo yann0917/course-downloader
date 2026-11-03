@@ -6,21 +6,43 @@ import (
 	"github.com/yann0917/course-downloader/internal/platform"
 )
 
-// 界面上的间距，都按 4 / 8 的倍数来，看着才整齐。
+// 这套界面按 ui-ux-pro-max 生成的 Minimalism & Swiss 风格做的，
+// 规范存在 design-system/default/MASTER.md：
+// 高对比的近黑文字、浅细的分割线、靠留白分组，
+// 不用大圆角，也不把什么都做成按钮。
+//
+// 间距用 density 8 的刻度：2 / 4 / 8 / 12 / 16 / 24 / 32。
 const (
-	spaceXS = 4
-	spaceSM = 8
-	spaceMD = 12
-	spaceLG = 16
-	spaceXL = 24
+	spaceXXS = 2
+	spaceXS  = 4
+	spaceSM  = 8
+	spaceMD  = 12
+	spaceLG  = 16
+	spaceXL  = 24
+	space2XL = 32
 )
 
-// 图标的尺寸也是定好的，不随手写大小，不然一层一个样。
+// 字号刻度。
+const (
+	fontMicro   = 11
+	fontCaption = 12
+	fontBody    = 13
+	fontTitle   = 14
+	fontHeading = 17
+)
+
+// 字重。
+const (
+	weightRegular  = 400
+	weightMedium   = 500
+	weightSemibold = 600
+)
+
+// 图标尺寸，定死了不随手写。
 const (
 	iconSM = 14
 	iconMD = 16
 	iconLG = 20
-	iconXL = 24
 )
 
 // 平台各自的颜色。界面主体用系统主题的颜色，跟着桌面走，
@@ -30,11 +52,29 @@ const (
 	vistopiaAccentColor = "#a9754a"
 )
 
-// appTheme 在系统主题的基础上调一调。
-// 系统主题跟着桌面的明暗和强调色走，这里只把圆角调大一点。
+// appTheme 把系统主题调成规范里的样子：
+// 纸一样的背景、浮在上面的控件、浅细的分割线、小圆角。
 func appTheme(c *ui.Context) *ui.Theme {
 	t := *c.Theme()
-	t.Radius = 8
+	if t.Dark {
+		t.Background = ui.Hex("#09090b")
+		t.Surface = ui.Hex("#18181b")
+		t.SurfaceHover = ui.Hex("#27272a")
+		t.SurfacePressed = ui.Hex("#3f3f46")
+		t.Border = ui.Hex("#27272a")
+		t.Text = ui.Hex("#fafafa")
+		t.TextMuted = ui.Hex("#a1a1aa")
+	} else {
+		t.Background = ui.Hex("#fafafa")
+		t.Surface = ui.Hex("#ffffff")
+		t.SurfaceHover = ui.Hex("#f4f4f5")
+		t.SurfacePressed = ui.Hex("#e4e4e7")
+		t.Border = ui.Hex("#e4e4e7")
+		t.Text = ui.Hex("#09090b")
+		t.TextMuted = ui.Hex("#52525b")
+	}
+	// Swiss 风格要利落的角，别做圆鼓鼓的。
+	t.Radius = 4
 	return &t
 }
 
@@ -51,52 +91,53 @@ func platformAccent(kind platform.Kind) ui.Color {
 	return ui.Hex(fsAccentColor)
 }
 
-// iconBadge 是平台标识：一个圆角方块，里面是平台图标。
-func iconBadge(c *ui.Context, kind platform.Kind, size float32) {
-	accent := platformAccent(kind)
-	ui.Box(c).Size(size, size).Radius(size / 4).Background(accent.Alpha(0.12)).Children(func() {
-		ui.Icon(c, platformIcon(string(kind))).FontSize(size * 0.55).TextColor(accent)
+// filterItem 是筛选条上的一项：就是一行字。
+// 选中的用深色加一条短横线，不做成一堆小按钮。
+// 没选中的地方也留一条同高的空条，切换的时候版面不会跳。
+func filterItem(c *ui.Context, label string, on bool, action func()) {
+	t := c.Theme()
+	var text ui.Element
+	item := ui.ButtonBase(c).Column().AlignItems(ui.Stretch).Gap(spaceXXS)
+	item.Children(func() {
+		color := t.TextMuted
+		weight := weightRegular
+		if on {
+			color = t.Text
+			weight = weightSemibold
+		}
+		text = ui.Text(c, label).FontSize(fontBody).FontWeight(weight).TextColor(color)
+		if on {
+			ui.Box(c).Height(2).Background(t.Accent)
+		} else {
+			ui.Box(c).Height(2)
+		}
 	})
+	if item.Hovered() {
+		text.TextColor(t.Text)
+	}
+	if item.Clicked() {
+		action()
+	}
 }
 
-// chip 是筛选用的一个小按钮，选中的时候用强调色。
-func chip(c *ui.Context, label string, on bool, action func()) {
+// iconButton 是一个只有图标的按钮：没有边框，没有底色，
+// 平时是灰的，指过去变深。
+func iconButton(c *ui.Context, icon *ui.SVG, tip string, action func()) {
 	t := c.Theme()
-	btn := ui.Button(c, label).Padding(4, 10).Radius(6).FontSize(12)
-	if on {
-		btn = btn.Background(t.Accent).TextColor(t.AccentText)
-	} else {
-		btn = btn.Background(t.Surface)
+	var ic ui.Element
+	btn := ui.ButtonBase(c).Padding(spaceXS).Label(tip)
+	btn.Children(func() {
+		ic = ui.Icon(c, icon).FontSize(iconSM).TextColor(t.TextMuted)
+	})
+	if btn.Hovered() {
+		ic.TextColor(t.Text)
 	}
 	if btn.Clicked() {
 		action()
 	}
 }
 
-// segmented 是一组二选一的按钮，像系统里的分段控件。
-//
-// 点了会改 selected；给了 onChange 就交给它改，
-// 因为改完之后通常还得重新取数据，这时候不能只改个数字就完事。
-func segmented(c *ui.Context, selected *int, labels []string, onChange func(int)) {
-	t := c.Theme()
-	ui.Row(c).Gap(2).Padding(2).Radius(t.Radius).Background(t.Surface).Border(1, t.Border).Children(func() {
-		for i, label := range labels {
-			seg := ui.Button(c, label).FontSize(12).Padding(5, 14).Radius(t.Radius - 2)
-			if i == *selected {
-				seg = seg.Background(t.Background).Shadow(0, 1, 2, 0, ui.RGBA(0, 0, 0, 0.10))
-			}
-			if seg.Clicked() && i != *selected {
-				if onChange != nil {
-					onChange(i)
-				} else {
-					*selected = i
-				}
-			}
-		}
-	})
-}
-
-// sectionLabel 是侧边栏里的小标题。
-func sectionLabel(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(11).Bold().TextColor(c.Theme().TextMuted).Padding(spaceSM, spaceSM, spaceXS, spaceSM)
+// hairline 是一条分割线。
+func hairline(c *ui.Context) {
+	ui.Divider(c).Background(c.Theme().Border)
 }
