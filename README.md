@@ -71,9 +71,9 @@
 
 - 账号菜单里能看到自己是会员还是非会员
 - 详情里的章节会标出「会员专享」「会员免费」
-- 下载之前会提醒：不是会员的话哪些内容拿不到链接
+- 下载之前会标出「需会员」
 
-![会员提醒](docs/screenshots/9-download-vip.png)
+![需会员](docs/screenshots/9-download-vip.png)
 
 ## 📦 安装
 

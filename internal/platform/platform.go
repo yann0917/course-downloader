@@ -120,8 +120,6 @@ type Detail struct {
 	// NeedsVIP 表示这个内容要会员才能拿到全部资源，
 	// 不是会员的话接口不会返回资源链接。
 	NeedsVIP bool
-	// VIPHint 是给用户看的一句话，说明不是会员会怎么样。
-	VIPHint string
 }
 
 // Format 是一种可下载的格式。

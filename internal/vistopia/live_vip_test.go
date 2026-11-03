@@ -35,7 +35,6 @@ func TestLiveVIP(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("《%s》 NeedsVIP=%v", d.Title, d.NeedsVIP)
-	t.Logf("  提示：%s", d.VIPHint)
 	paid := 0
 	for _, ch := range d.Chapters {
 		if ch.Paid {
@@ -46,7 +45,4 @@ func TestLiveVIP(t *testing.T) {
 		}
 	}
 	t.Logf("  %d/%d 节要会员", paid, len(d.Chapters))
-	if d.NeedsVIP && d.VIPHint == "" {
-		t.Error("要会员但没有提示文案")
-	}
 }

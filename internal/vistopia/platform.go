@@ -236,7 +236,6 @@ func (p *Platform) Detail(id string) (*platform.Detail, error) {
 	// 没买过的话，不是会员接口不会返回资源链接。
 	if needsVip(detail.Type, detail.IsVipOnly, detail.IsVipFree) && detail.IsPurchased != "1" {
 		d.NeedsVIP = true
-		d.VIPHint = "这个内容要会员或者要买才能拿到全部资源，不是会员的话接口不会返回资源链接。"
 	}
 	// 分辑标题来自课程详情里的 catalog，章节按 catalog_id 归组。
 	titles := map[string]string{}
