@@ -10,6 +10,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/markdown"
 
 	"github.com/yann0917/course-downloader/internal/fs"
 	"github.com/yann0917/course-downloader/internal/jobs"
@@ -62,6 +63,10 @@ type App struct {
 	detailID      string
 	detailErr     string
 	detailLoading bool
+	// detailMD 是当前详情的文字稿，转成 Markdown 之后的样子。
+	detailMD string
+	// mdOpts 是文字稿的渲染选项，解析过的内容缓存在里面。
+	mdOpts markdown.Options
 
 	// 登录弹窗。
 	loginOpen     bool
@@ -510,13 +515,28 @@ func (a *App) openDownload(id, title string) {
 		a.loginErr = "下载前请先登录"
 		return
 	}
-	formats := p.Formats(id)
+	formats := a.formatsFor(id)
 	if len(formats) == 0 {
 		return
 	}
 	a.downloadTarget = id
 	a.downloadTitle = title
 	a.downloadFormat = formats[0].ID
+	a.downloadChapter = ""
+	a.downloadOpen = true
+}
+
+// openDownloadFormat 直接打开下载弹窗，并选好格式。
+func (a *App) openDownloadFormat(id, title, format string) {
+	p := a.platform()
+	if !p.LoggedIn() {
+		a.loginOpen = true
+		a.loginErr = "下载前请先登录"
+		return
+	}
+	a.downloadTarget = id
+	a.downloadTitle = title
+	a.downloadFormat = format
 	a.downloadChapter = ""
 	a.downloadOpen = true
 }

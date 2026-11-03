@@ -53,7 +53,11 @@ func (f *fakePlatform) Detail(id string) (*platform.Detail, error) {
 	return &platform.Detail{Item: platform.Item{ID: id, Title: "详情 " + id}}, nil
 }
 func (f *fakePlatform) Formats(id string) []platform.Format {
-	return []platform.Format{{ID: "1", Label: "MP3 音频"}}
+	return []platform.Format{
+		{ID: "1", Label: "MP3 音频"},
+		{ID: "2", Label: "MP4 视频"},
+		{ID: "3", Label: "Markdown 文稿"},
+	}
 }
 func (f *fakePlatform) Download(ctx context.Context, id string, format string, chapterID string, p platform.ProgressFunc) error {
 	return nil
@@ -196,5 +200,42 @@ func TestListRowOpensDetail(t *testing.T) {
 	}
 	if a.detail == nil {
 		t.Fatalf("点了列表没打开详情，错误是 %q", a.detailErr)
+	}
+}
+
+// TestDetailShowsRealContent 详情面板要显示详情接口才有的东西，
+// 不然跟列表里的内容一模一样，等于没调接口。
+func TestDetailShowsRealContent(t *testing.T) {
+	a, f := newFakeApp(t)
+	// 给这本书加上只有详情接口才有的东西。
+	f.details["book:1"].RichText = "<p>这是解读文稿的第一段。</p><p>第二段。</p>"
+	f.details["book:1"].RichTextTitle = "文字稿"
+	f.details["book:1"].AvailableFormats = []string{"1", "3"}
+	tt := ui.NewTester(a.view, 1180, 760)
+
+	if err := tt.Click("被讨厌的勇气"); err != nil {
+		t.Fatalf("点不到书名: %v", err)
+	}
+	for i := 0; i < 50 && a.detail == nil; i++ {
+		tt.Frame()
+	}
+	if a.detail == nil {
+		t.Fatalf("没打开详情，错误是 %q", a.detailErr)
+	}
+	tt.Frame()
+
+	// 详情接口说能下音频和文稿，那面板上就只能有这两个。
+	if !tt.HasText("MP3 音频") {
+		t.Errorf("面板上没有音频格式: %q", tt.Texts())
+	}
+	if !tt.HasText("Markdown 文稿") {
+		t.Errorf("面板上没有文稿格式: %q", tt.Texts())
+	}
+	if tt.HasText("MP4 视频") {
+		t.Errorf("接口说没有视频，面板上却有: %q", tt.Texts())
+	}
+	// 文字稿要显示出来。
+	if !tt.HasText("解读文稿的第一段") {
+		t.Errorf("面板上没有文字稿: %q", tt.Texts())
 	}
 }

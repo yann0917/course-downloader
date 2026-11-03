@@ -61,6 +61,12 @@ type Article struct {
 	View             string `json:"view"`
 }
 
+// BarPoint 是音频里的一个时间点，也就是书的章节。
+type BarPoint struct {
+	Description string `json:"description"`
+	Time        int    `json:"time"`
+}
+
 // AudioInfo 是音频或视频的信息。
 type AudioInfo struct {
 	Duration                 int    `json:"duration"`
@@ -116,6 +122,7 @@ type BookContent struct {
 	} `json:"bookRights"`
 
 	Authors           []Author      `json:"authors"`
+	BarPoints         []BarPoint    `json:"barPoints"`
 	Articles          []Article     `json:"articles"`
 	AudioInfo         AudioInfo     `json:"audioInfo"`
 	VideoInfo         AudioInfo     `json:"videoInfo"`
