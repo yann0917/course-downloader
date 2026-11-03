@@ -157,12 +157,9 @@ func (a *App) downloadModal(c *ui.Context) {
 				ui.Text(c, "只下载选中的这一节").TextColor(t.TextMuted).FontSize(fontCaption)
 			}
 			ui.Text(c, "保存到 "+config.OutputPath()).TextColor(t.TextMuted).FontSize(fontCaption).MaxLines(2)
-			// 不是会员的话，接口不会返回资源链接，先说清楚。
-			if hint := a.vipHint(); hint != "" {
-				ui.Row(c).Gap(spaceXS).AlignItems(ui.Start).Children(func() {
-					ui.Icon(c, iconAlert).FontSize(iconSM).TextColor(t.Warning)
-					ui.Text(c, hint).Grow(1).FontSize(fontCaption).TextColor(t.Warning).MaxLines(3)
-				})
+			// 不是会员的话接口不会返回资源链接，标一下。
+			if a.needsVIP() {
+				ui.Text(c, "需会员").FontSize(fontCaption).TextColor(t.Warning)
 			}
 			hairline(c)
 			ui.RadioGroup(c, func() {
@@ -185,18 +182,11 @@ func (a *App) downloadModal(c *ui.Context) {
 	})
 }
 
-// vipHint 是下载前的会员提醒，不是会员而且内容要会员时才有。
-func (a *App) vipHint() string {
-	p := a.platform()
-	if p.User().VIP {
-		return ""
+// needsVIP 是下载前的会员检查：不是会员，而且内容要会员。
+func (a *App) needsVIP() bool {
+	if a.platform().User().VIP {
+		return false
 	}
 	d := a.detail
-	if d == nil || !d.NeedsVIP {
-		return ""
-	}
-	if d.VIPHint != "" {
-		return d.VIPHint
-	}
-	return "这个内容要会员才能拿到全部资源，不是会员的话接口不会返回资源链接。"
+	return d != nil && d.NeedsVIP
 }

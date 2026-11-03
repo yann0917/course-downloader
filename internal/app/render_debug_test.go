@@ -89,7 +89,6 @@ func TestRenderSnapshots(t *testing.T) {
 	a4b.detail = &platform.Detail{
 		Item:     platform.Item{ID: "book:1", Title: "被讨厌的勇气", Author: "岸见一郎"},
 		NeedsVIP: true,
-		VIPHint:  "这个内容要会员或者要买才能拿到全部资源，不是会员的话接口不会返回资源链接。",
 	}
 	a4b.downloadOpen = true
 	a4b.downloadTarget = "book:1"
