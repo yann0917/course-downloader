@@ -73,6 +73,24 @@ func (p *Platform) setUser(u platform.User) {
 	p.mu.Unlock()
 }
 
+// needsVip 判断这个内容是不是要会员才能拿到。
+// 会员专享（is_vip_only）是只有会员能看；
+// 会员免费（type=charge 且 is_vip_free）是会员不要钱，非会员得买。
+func needsVip(typ, vipOnly, vipFree string) bool {
+	return vipOnly == "1" || (typ == "charge" && vipFree == "1")
+}
+
+// paidLabel 是会员标志的显示文字。
+func paidLabel(typ, vipOnly, vipFree string) string {
+	if vipOnly == "1" {
+		return "会员专享"
+	}
+	if typ == "charge" && vipFree == "1" {
+		return "会员免费"
+	}
+	return "需会员"
+}
+
 // isVip 判断会员类型。
 func isVip(vipType string) bool {
 	return vipType != "" && vipType != "0" && vipType != "normal"
@@ -214,6 +232,12 @@ func (p *Platform) Detail(id string) (*platform.Detail, error) {
 		// 看理想能下音频、Markdown 和 PDF。
 		AvailableFormats: []string{formatAudio, formatDoc, formatPDF},
 	}
+	// 要会员的部分：会员专享，或者会员免费（会员不要钱，非会员得买）。
+	// 没买过的话，不是会员接口不会返回资源链接。
+	if needsVip(detail.Type, detail.IsVipOnly, detail.IsVipFree) && detail.IsPurchased != "1" {
+		d.NeedsVIP = true
+		d.VIPHint = "这个内容要会员或者要买才能拿到全部资源，不是会员的话接口不会返回资源链接。"
+	}
 	// 分辑标题来自课程详情里的 catalog，章节按 catalog_id 归组。
 	titles := map[string]string{}
 	for _, cat := range detail.Catalog {
@@ -226,11 +250,12 @@ func (p *Platform) Detail(id string) (*platform.Detail, error) {
 	groups := map[string]bool{}
 	for _, a := range list.ArticleList {
 		ch := platform.Chapter{
-			ID:       a.ArticleId,
-			Title:    a.Title,
-			Seq:      a.SortNumber,
-			Duration: parseSeconds(a.Duration),
-			Paid:     a.IsVipOnly == "1" && a.IsPurchased != "1" && a.IsVipFree != "1",
+			ID:        a.ArticleId,
+			Title:     a.Title,
+			Seq:       a.SortNumber,
+			Duration:  parseSeconds(a.Duration),
+			Paid:      needsVip(a.Type, a.IsVipOnly, a.IsVipFree) && a.IsPurchased != "1",
+			PaidLabel: paidLabel(a.Type, a.IsVipOnly, a.IsVipFree),
 		}
 		if a.CatalogId != "" {
 			ch.GroupID = a.CatalogId

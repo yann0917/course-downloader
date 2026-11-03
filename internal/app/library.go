@@ -488,6 +488,13 @@ func (a *App) chapterList(c *ui.Context, d *platform.Detail) {
 			AlignItems(ui.Center).Children(func() {
 			ui.Text(c, ch.Seq).TextColor(t.TextMuted).FontSize(fontCaption).Width(28)
 			ui.Text(c, ch.Title).Grow(1).SingleLine().FontSize(fontBody)
+			if ch.Paid {
+				label := ch.PaidLabel
+				if label == "" {
+					label = "需会员"
+				}
+				ui.Text(c, label).FontSize(fontCaption).TextColor(t.Warning)
+			}
 			if ch.Duration > 0 {
 				ui.Text(c, media.FormatSeconds(ch.Duration)).TextColor(t.TextMuted).FontSize(fontCaption)
 			}

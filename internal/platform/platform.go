@@ -88,8 +88,10 @@ type Chapter struct {
 	GroupID string
 	// Duration 是时长，秒。
 	Duration int
-	// Paid 表示是否需要付费解锁。
+	// Paid 表示这一节要会员或者要买才能拿到资源。
 	Paid bool
+	// PaidLabel 是 Paid 时显示的标签，比如「会员专享」。
+	PaidLabel string
 }
 
 // Detail 是一条内容的详情。
@@ -115,6 +117,11 @@ type Detail struct {
 	// AvailableFormats 是这条内容实际能下的格式标识。
 	// 是详情接口给出来的，界面上按它显示可下的东西。
 	AvailableFormats []string
+	// NeedsVIP 表示这个内容要会员才能拿到全部资源，
+	// 不是会员的话接口不会返回资源链接。
+	NeedsVIP bool
+	// VIPHint 是给用户看的一句话，说明不是会员会怎么样。
+	VIPHint string
 }
 
 // Format 是一种可下载的格式。

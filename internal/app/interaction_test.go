@@ -239,3 +239,45 @@ func TestDetailShowsRealContent(t *testing.T) {
 		t.Errorf("面板上没有文字稿: %q", tt.Texts())
 	}
 }
+
+// TestVIPWarningBeforeDownload 不是会员的时候，下载前要提醒。
+func TestVIPWarningBeforeDownload(t *testing.T) {
+	a, f := newFakeApp(t)
+	f.details["book:1"].NeedsVIP = true
+	f.details["book:1"].VIPHint = "这个内容要会员才能拿到全部资源，不是会员的话接口不会返回资源链接。"
+	tt := ui.NewTester(a.view, 1180, 760)
+
+	// 打开详情，再打开下载弹窗。
+	if err := tt.Click("被讨厌的勇气"); err != nil {
+		t.Fatalf("点不到书名: %v", err)
+	}
+	for i := 0; i < 50 && a.detail == nil; i++ {
+		tt.Frame()
+	}
+	if a.detail == nil {
+		t.Fatalf("没打开详情，错误是 %q", a.detailErr)
+	}
+	a.downloadOpen = true
+	a.downloadTarget = "book:1"
+	a.downloadTitle = "被讨厌的勇气"
+	tt.Frame()
+
+	if !tt.HasText("不是会员") {
+		t.Errorf("下载弹窗里没有会员提醒: %q", tt.Texts())
+	}
+
+	// 会员就不该提醒。
+	a.detail = &platform.Detail{Item: platform.Item{ID: "book:1", Title: "被讨厌的勇气"}}
+	a.platforms[0] = vipPlatform{fakePlatform: f}
+	tt.Frame()
+	if tt.HasText("不是会员") {
+		t.Errorf("会员还在提醒: %q", tt.Texts())
+	}
+}
+
+// vipPlatform 是会员版的假平台。
+type vipPlatform struct {
+	*fakePlatform
+}
+
+func (v vipPlatform) User() platform.User { return platform.User{Name: "会员", VIP: true} }

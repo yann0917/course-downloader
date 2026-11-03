@@ -334,6 +334,12 @@ func (a *App) toolbar(c *ui.Context) {
 				name = "已登录"
 			}
 			ui.MenuButton(c, name, func(m *ui.Menu) {
+				if user.VIP {
+					m.Item("会员").Disabled(true)
+				} else {
+					m.Item("非会员").Disabled(true)
+				}
+				m.Separator()
 				if m.Item("退出登录").Chosen() {
 					_ = p.Logout()
 					a.update(func() { a.detail = nil; a.detailID = "" })

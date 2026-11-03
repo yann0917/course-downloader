@@ -308,11 +308,12 @@ func (p *Platform) courseDetail(courseId int) (*platform.Detail, error) {
 	groups := map[string]bool{}
 	for _, p := range programs {
 		ch := platform.Chapter{
-			ID:       strconv.Itoa(p.Id),
-			Title:    p.Title,
-			Seq:      p.Seq,
-			Duration: p.Duration,
-			Paid:     !p.Free && !p.Unlock,
+			ID:        strconv.Itoa(p.Id),
+			Title:     p.Title,
+			Seq:       p.Seq,
+			Duration:  p.Duration,
+			Paid:      !p.Free && !p.Unlock,
+			PaidLabel: "需解锁",
 		}
 		if p.ChapterInfo != nil && p.ChapterInfo.ChapterName != "" {
 			ch.GroupID = p.ChapterInfo.ChapterName
