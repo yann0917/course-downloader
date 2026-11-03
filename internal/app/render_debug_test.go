@@ -117,3 +117,18 @@ func TestRenderSnapshots(t *testing.T) {
 	}
 	t.Logf("8-dark -> %s", out)
 }
+
+// savePNG 把当前这一帧存成图片。
+func savePNG(t *testing.T, tt *ui.Tester, name string) {
+	t.Helper()
+	out := filepath.Join(os.Getenv("SNAPSHOT_DIR"), name+".png")
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, tt.Image()); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("%s -> %s", name, out)
+}

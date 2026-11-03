@@ -92,17 +92,19 @@ type App struct {
 
 // browseState 是一个平台的浏览状态：分类、筛选、列表。
 type browseState struct {
-	cats    []platform.Category
-	catID   string
-	subID   string
-	year    int
-	sortIdx int
-	items   []platform.Item
-	page    int
-	hasMore bool
-	loading bool
-	err     string
-	query   string
+	cats  []platform.Category
+	catID string
+	subID string
+	year  int
+	// yearLabel 是年份下拉框绑定的值，跟 year 对应。
+	yearLabel string
+	sortIdx   int
+	items     []platform.Item
+	page      int
+	hasMore   bool
+	loading   bool
+	err       string
+	query     string
 }
 
 // sortValue 把界面上的排序下标转成接口用的值：1 最新，2 最热。
@@ -308,13 +310,15 @@ func (a *App) toolbar(c *ui.Context) {
 	// 用 Fill 会把整列的高度吃光，下面的内容就没地方了。
 	ui.Row(c).FillWidth().Height(56).PaddingX(spaceXL).Gap(spaceMD).AlignItems(ui.Center).Children(func() {
 		iconBadge(c, p.ID(), 30)
-		ui.Column(c).Gap(0).Children(func() {
-			ui.Text(c, p.Name()).FontSize(15).Bold().TextColor(accent)
-			ui.Text(c, a.sectionTitle()).FontSize(11).TextColor(t.TextMuted)
+		// 名字不能换行：窗口一窄，换行会把字挤成一竖列。
+		ui.Column(c).Gap(0).MinWidth(0).Children(func() {
+			ui.Text(c, p.Name()).FontSize(15).Bold().TextColor(accent).SingleLine()
+			ui.Text(c, a.sectionTitle()).FontSize(11).TextColor(t.TextMuted).SingleLine()
 		})
 		ui.Spacer(c)
 		if a.section == sectionLibrary {
-			if ui.SearchField(c, &st.query).Width(240).Changed() {
+			// 搜索框最多 240 宽，窗口窄的时候先让它缩。
+			if ui.SearchField(c, &st.query).Basis(120).Grow(1).MaxWidth(240).Changed() {
 				a.clearSelection()
 			}
 			segmented(c, &a.viewMode, []string{"网格", "列表"}, nil)

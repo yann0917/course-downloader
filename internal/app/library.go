@@ -25,45 +25,108 @@ func (a *App) libraryView(c *ui.Context) {
 	})
 }
 
-// filterBar 是筛选条：子分类、年份、排序、数量。
+// filterBar 是筛选条。
+//
+// 子分类常有十来个，年份更多，一行根本放不下，
+// 所以子分类放在可以横向滚动的条里，年份用下拉框，
+// 右边固定是数量和排序，不会被滚走。
 func (a *App) filterBar(c *ui.Context) {
 	t := c.Theme()
 	st := a.state()
 	cat, hasCat := a.currentCat()
-	ui.Row(c).FillWidth().MinHeight(44).PaddingX(spaceXL).Gap(spaceSM).AlignItems(ui.Center).Children(func() {
-		if hasCat {
-			for _, sub := range cat.Subs {
-				chip(c, sub.Name, st.subID == sub.ID, func() {
-					st.subID = sub.ID
-					a.loadItems(true)
-				})
-			}
-			if len(cat.Subs) > 0 && len(cat.Years) > 0 {
-				ui.Divider(c).Height(16).Width(1).Background(t.Border)
-			}
-			for _, y := range cat.Years {
-				label := y.Name
-				if y.ID == 0 {
-					label = "不限"
+	ui.Column(c).FillWidth().PaddingX(spaceXL).PaddingY(spaceSM).Gap(spaceSM).Children(func() {
+		if hasCat && len(cat.Subs) > 0 {
+			// 子分类自己占一行，放不下就换行，全都看得见点得到。
+			ui.Row(c).Wrap().Gap(spaceSM).Children(func() {
+				for _, sub := range cat.Subs {
+					chip(c, sub.Name, st.subID == sub.ID, func() {
+						st.subID = sub.ID
+						a.loadItems(true)
+					})
 				}
-				chip(c, label, st.year == y.ID, func() {
-					st.year = y.ID
-					a.loadItems(true)
-				})
-			}
+			})
 		}
-		ui.Spacer(c)
-		if st.loading {
-			ui.Spinner(c)
-		}
-		ui.Text(c, itoa(len(st.items))+" 条").FontSize(11).TextColor(t.TextMuted)
-		segmented(c, &st.sortIdx, []string{"最新", "最热"}, func(i int) { a.setSort(i) })
-		if st.hasMore && !st.loading {
-			if ui.Button(c, "加载更多").FontSize(12).Padding(4, 10).Radius(6).Clicked() {
-				a.loadItems(false)
+		ui.Row(c).FillWidth().Gap(spaceSM).AlignItems(ui.Center).Children(func() {
+			if hasCat && len(cat.Years) > 0 {
+				a.yearSelect(c, cat)
 			}
+			ui.Spacer(c)
+			if st.loading {
+				ui.Spinner(c)
+			}
+			ui.Text(c, itoa(len(st.items))+" 条").FontSize(11).TextColor(t.TextMuted)
+			segmented(c, &st.sortIdx, []string{"最新", "最热"}, func(i int) { a.setSort(i) })
+			if st.hasMore && !st.loading {
+				if ui.Button(c, "加载更多").FontSize(12).Padding(4, 10).Radius(6).Clicked() {
+					a.loadItems(false)
+				}
+			}
+		})
+	})
+}
+
+// yearSelect 是年份的下拉框。年份有十来个，做成一排按钮的话
+// 会把子分类全挤走，所以收进下拉框里。
+func (a *App) yearSelect(c *ui.Context, cat platform.Category) {
+	t := c.Theme()
+	st := a.state()
+	labels := make([]string, 0, len(cat.Years))
+	for _, y := range cat.Years {
+		labels = append(labels, y.Name)
+	}
+	// 换分类之后年份要重置，不然下拉框里可能没有当前这一项。
+	if !contains(labels, st.yearLabel) {
+		st.yearLabel = ""
+		st.year = 0
+	}
+	if st.yearLabel == "" {
+		st.yearLabel = labels[0]
+	}
+	for _, y := range cat.Years {
+		if y.Name == st.yearLabel {
+			st.year = y.ID
+			break
+		}
+	}
+	// 自己画下拉框，这样能显示「年份：2024年」，
+	// 也不会跟子分类里的「全部」撞名字。
+	sel := ui.SelectBase(c, &st.yearLabel)
+	sel.Trigger.Gap(6).Padding(4, 10).Radius(6).Border(1, t.Border).Background(t.Background).Children(func() {
+		ui.Text(c, "年份："+st.yearLabel).FontSize(12)
+		ui.Icon(c, iconChevron).FontSize(12).TextColor(t.TextMuted)
+	})
+	sel.Popup(func(panel ui.Element) {
+		panel.Margin(4, 0, 0, 0).Padding(4).Radius(8).Background(t.Background).Border(1, t.Border)
+		panel.Shadow(0, 8, 24, 0, ui.RGBA(0, 0, 0, 0.15))
+		for _, y := range cat.Years {
+			item := sel.Item(y.Name).Gap(8).Padding(5, 10).Radius(6)
+			if item.Highlighted() {
+				item.Background(t.Accent).TextColor(t.AccentText)
+			}
+			item.Children(func() {
+				ui.Text(c, y.Name).FontSize(12)
+			})
 		}
 	})
+	if sel.Trigger.Changed() {
+		for _, y := range cat.Years {
+			if y.Name == st.yearLabel {
+				st.year = y.ID
+				break
+			}
+		}
+		a.loadItems(true)
+	}
+}
+
+// contains 看列表里有没有这一项。
+func contains(list []string, want string) bool {
+	for _, s := range list {
+		if s == want {
+			return true
+		}
+	}
+	return false
 }
 
 // contentArea 是内容区：网格或者列表，看用户选的。
