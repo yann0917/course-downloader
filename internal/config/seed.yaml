@@ -1,0 +1,21 @@
+# 课程下载器的默认配置。
+#
+# 第一次运行时会被写到系统的用户数据目录里：
+#   macOS   ~/Library/Application Support/课程下载器/config.yaml
+#   Linux   $XDG_CONFIG_HOME/课程下载器/config.yaml
+#   Windows %AppData%\课程下载器\config.yaml
+#
+# 之后可以在这里改，也可以直接用界面里的「设置」。
+#
+# aeskey    樊登读书接口的 AES 密钥，24 或 32 位
+# ffmpeg    ffmpeg 可执行文件的位置，留空则从 PATH 里找
+# wkhtmltopdf wkhtmltopdf 的位置，留空则 PDF 用应用内置的引擎
+# outputdir 下载目录，留空则用用户数据目录下的 output
+# tokens    两个平台各自的登录令牌，登录后会存进系统钥匙串
+aeskey: yZNpcKn6dJ4aveljI4kCrB/JhmR2CSND
+ffmpeg: /opt/homebrew/bin/ffmpeg
+outputdir: ""
+tokens:
+  fs: 20260405ZAOKTWwlKg9pgdiFn3X
+  vistopia: MSIvHVtMIdqlgx0vm5zbnUqx4E0ASfteLmA3T3zkDjTyIoJy3wKxxVy9JrL4p8sL
+wkhtmltopdf: /usr/local/bin/wkhtmltopdf

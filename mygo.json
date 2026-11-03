@@ -1,0 +1,9 @@
+{
+  "name": "课程下载器",
+  "slug": "course-downloader",
+  "identifier": "com.yann0917.course-downloader",
+  "version": "1.0.0",
+  "copyright": "Copyright © 2026 yann0917",
+  "publisher": "yann0917",
+  "out": "build"
+}
