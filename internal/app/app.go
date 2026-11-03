@@ -44,9 +44,14 @@ type App struct {
 	// 当前的浏览状态，两个平台各用各的。
 	states map[platform.Kind]*browseState
 
-	// 列表与详情。
+	// 视图模式：0 是网格，1 是列表。
+	viewMode int
+
+	// 列表、网格与详情。
 	listState     ui.ListState
+	gridState     ui.GridState
 	selectedRow   int
+	selectedItem  int
 	detail        *platform.Detail
 	detailID      string
 	detailLoading bool
@@ -84,13 +89,18 @@ type browseState struct {
 	catID   string
 	subID   string
 	year    int
-	sort    int
+	sortIdx int
 	items   []platform.Item
 	page    int
 	hasMore bool
 	loading bool
 	err     string
 	query   string
+}
+
+// sortValue 把界面上的排序下标转成接口用的值：1 最新，2 最热。
+func (st *browseState) sortValue() int {
+	return st.sortIdx + 1
 }
 
 // New 创建应用。两个平台的账号是分开的，各自保存自己的登录状态。
@@ -105,6 +115,8 @@ func New() *App {
 	for _, p := range a.platforms {
 		a.states[p.ID()] = &browseState{page: 1}
 	}
+	a.selectedItem = -1
+	a.selectedRow = -1
 	a.sideSel = "platform:" + string(a.platform().ID())
 	return a
 }
@@ -176,14 +188,17 @@ func (a *App) update(fn func()) {
 // view 是窗口的界面，每一帧都重新构建。
 //
 // 注意 Fill 和 FillWidth 的区别：Fill 把元素撑到父容器的整个内容框，
-// 顶栏和筛选条只能用 FillWidth（占满宽度，高度按内容来），
-// 否则它们会把整列的高度吃光，下面的列表就被挤成 0。
+// 工具栏和筛选条只能用 FillWidth（占满宽度，高度按内容来），
+// 否则它们会把整列的高度吃光，下面的内容就被挤成 0。
 func (a *App) view(c *ui.Context) {
+	// 系统主题跟着桌面走，只把圆角调大一点。
+	c.SetTheme(appTheme(c))
 	t := c.Theme()
+
 	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
 		a.sidebar(c)
 		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
-			a.topBar(c)
+			a.toolbar(c)
 			ui.Divider(c).Background(t.Border)
 			switch a.section {
 			case sectionDownloads:
@@ -201,7 +216,13 @@ func (a *App) view(c *ui.Context) {
 
 // sidebar 是左边的导航：平台、分类，还有下载任务和设置。
 func (a *App) sidebar(c *ui.Context) {
+	t := c.Theme()
 	sb := ui.Sidebar(c, &a.sideSel, func() {
+		// 顶上放应用的名字，跟右边的主区域分开。
+		ui.Row(c).Padding(spaceMD, spaceLG, spaceSM, spaceLG).Gap(spaceSM).AlignItems(ui.Center).Children(func() {
+			iconBadge(c, platform.FS, 26)
+			ui.Text(c, "课程下载器").FontSize(13).Bold()
+		})
 		ui.SidebarSection(c, "平台", nil, func() {
 			for _, p := range a.platforms {
 				ui.SidebarItem(c, "platform:"+string(p.ID()), platformIcon(string(p.ID())), p.Name())
@@ -217,7 +238,7 @@ func (a *App) sidebar(c *ui.Context) {
 			ui.SidebarItem(c, "nav:"+sectionDownloads, iconDownload, "下载任务")
 			ui.SidebarItem(c, "nav:"+sectionSettings, iconSettings, "设置")
 		})
-	}).Width(210).FillHeight()
+	}).Width(216).FillHeight().Background(t.Surface)
 
 	if sb.Changed() {
 		a.onSidebarChanged()
@@ -264,22 +285,27 @@ func (a *App) onSidebarChanged() {
 	}
 }
 
-// topBar 是顶栏：平台名、搜索、账号。
-func (a *App) topBar(c *ui.Context) {
+// toolbar 是顶栏：左边是平台和当前在哪，右边是搜索、视图切换和账号。
+func (a *App) toolbar(c *ui.Context) {
+	t := c.Theme()
 	p := a.platform()
 	st := a.state()
+	accent := accentOf(p)
+
 	// FillWidth 而不是 Fill：顶栏只占满宽度，高度按内容来，
 	// 用 Fill 会把整列的高度吃光，下面的内容就没地方了。
-	ui.Row(c).FillWidth().Padding(10, 16).AlignItems(ui.Center).Gap(10).Children(func() {
-		ui.Icon(c, platformIcon(string(p.ID()))).TextColor(ui.Hex(p.Accent())).FontSize(20)
-		ui.Text(c, p.Name()).FontSize(17).Bold().TextColor(ui.Hex(p.Accent()))
+	ui.Row(c).FillWidth().Height(56).PaddingX(spaceXL).Gap(spaceMD).AlignItems(ui.Center).Children(func() {
+		iconBadge(c, p.ID(), 30)
+		ui.Column(c).Gap(0).Children(func() {
+			ui.Text(c, p.Name()).FontSize(15).Bold().TextColor(accent)
+			ui.Text(c, a.sectionTitle()).FontSize(11).TextColor(t.TextMuted)
+		})
 		ui.Spacer(c)
 		if a.section == sectionLibrary {
-			if ui.SearchField(c, &st.query).Width(260).Changed() {
-				a.listState.Selected = nil
-				a.detail = nil
-				a.detailID = ""
+			if ui.SearchField(c, &st.query).Width(240).Changed() {
+				a.clearSelection()
 			}
+			segmented(c, &a.viewMode, "网格", "列表")
 		}
 		if p.LoggedIn() {
 			user := p.User()
@@ -298,6 +324,30 @@ func (a *App) topBar(c *ui.Context) {
 			a.loginErr = ""
 		}
 	})
+}
+
+// sectionTitle 是顶栏里说明当前在哪的一行小字。
+func (a *App) sectionTitle() string {
+	switch a.section {
+	case sectionDownloads:
+		return "下载任务"
+	case sectionSettings:
+		return "设置"
+	}
+	if cat, ok := a.currentCat(); ok {
+		return cat.Name
+	}
+	return "全部内容"
+}
+
+// clearSelection 清掉当前的选中，避免搜索之后还留着旧的选择。
+func (a *App) clearSelection() {
+	a.listState.Selected = nil
+	a.gridState.Selected = nil
+	a.selectedRow = -1
+	a.selectedItem = -1
+	a.detail = nil
+	a.detailID = ""
 }
 
 // loadCategories 取当前平台的分类。
@@ -339,7 +389,7 @@ func (a *App) loadItems(reset bool) {
 	catID := st.catID
 	subs := a.currentSubs()
 	year := st.year
-	sort := st.sort
+	sort := st.sortValue()
 	page := 1
 	if !reset {
 		page = st.page
@@ -414,13 +464,13 @@ func (a *App) filteredItems() []platform.Item {
 	return out
 }
 
-// setSort 切换排序方式。
-func (a *App) setSort(sort int) {
+// setSort 切换排序方式，0 是最新，1 是最热。
+func (a *App) setSort(idx int) {
 	st := a.state()
-	if st.sort == sort {
+	if st.sortIdx == idx {
 		return
 	}
-	st.sort = sort
+	st.sortIdx = idx
 	a.loadItems(true)
 }
 

@@ -18,13 +18,13 @@ func TestLayoutPositions(t *testing.T) {
 	fakeData(a)
 	tt := ui.NewTester(a.view, 1180, 760)
 
-	// 顶栏：平台名要贴着窗口上边。
-	r, ok := tt.Find("樊登读书")
+	// 工具栏：视图切换按钮在顶栏里，要贴着窗口上边。
+	toolbar, ok := tt.Find("网格")
 	if !ok {
-		t.Fatalf("没有找到平台名，文字是 %q", tt.Texts())
+		t.Fatalf("没有找到视图切换，文字是 %q", tt.Texts())
 	}
-	if r.Y > 60 {
-		t.Errorf("平台名在 y=%.0f，没有贴在顶栏上", r.Y)
+	if toolbar.Y > 56 {
+		t.Errorf("视图切换在 y=%.0f，没有在顶栏里", toolbar.Y)
 	}
 
 	// 筛选条：在顶栏下面。
@@ -32,23 +32,24 @@ func TestLayoutPositions(t *testing.T) {
 	if !ok {
 		t.Fatalf("没有找到排序按钮，文字是 %q", tt.Texts())
 	}
-	if chip.Y < r.Y {
+	if chip.Y < toolbar.Y {
 		t.Errorf("排序按钮在 y=%.0f，比顶栏还高", chip.Y)
 	}
-	if chip.Y > 140 {
+	if chip.Y > 120 {
 		t.Errorf("排序按钮在 y=%.0f，离顶栏太远了", chip.Y)
 	}
 
-	// 内容列表：在筛选条下面，而且要有高度。
-	row, ok := tt.Find("被讨厌的勇气")
+	// 内容：在筛选条下面，而且要在窗口里。
+	// 网格里书名在封面下面，所以位置比筛选条低一些是正常的。
+	card, ok := tt.Find("被讨厌的勇气")
 	if !ok {
 		t.Fatalf("没有找到列表里的书名，文字是 %q", tt.Texts())
 	}
-	if row.Y < chip.Y {
-		t.Errorf("书名在 y=%.0f，比筛选条还高", row.Y)
+	if card.Y < chip.Y {
+		t.Errorf("书名在 y=%.0f，比筛选条还高", card.Y)
 	}
-	if row.Y > 260 {
-		t.Errorf("书名在 y=%.0f，列表被挤到下面去了", row.Y)
+	if card.Y > 700 {
+		t.Errorf("书名在 y=%.0f，列表被挤到下面去了", card.Y)
 	}
 }
 

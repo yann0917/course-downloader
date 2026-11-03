@@ -92,4 +92,28 @@ func TestRenderSnapshots(t *testing.T) {
 	a6.section = sectionSettings
 	a6.sideSel = "nav:" + sectionSettings
 	snapshot(t, "6-settings", a6)
+
+	// 列表视图。
+	a7 := newTestApp(t)
+	fakeData(a7)
+	a7.viewMode = 1
+	snapshot(t, "7-list", a7)
+
+	// 深色模式。
+	a8 := newTestApp(t)
+	fakeData(a8)
+	tt := ui.NewTester(a8.view, 1180, 760)
+	tt.SetDark(true)
+	tt.Frame()
+	img := tt.Image()
+	out := filepath.Join(os.Getenv("SNAPSHOT_DIR"), "8-dark.png")
+	f, err := os.Create(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := png.Encode(f, img); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("8-dark -> %s", out)
 }

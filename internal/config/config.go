@@ -86,20 +86,25 @@ func Dir() string {
 	return dirLocked()
 }
 
+// appDirName 是应用在系统用户数据目录里的名字。
+// 和 mygo.json 里的 slug 一致，这样开发和打包出来的版本用的是同一个目录，
+// 不会因为可执行文件的名字变了就把配置弄丢。
+const appDirName = "course-downloader"
+
 // dirLocked 返回配置目录，调用时已经拿着锁。
 func dirLocked() string {
 	if dir != "" {
 		return dir
 	}
-	d, err := mygo.App.Path(mygo.PathUserData)
-	if err != nil || d == "" {
+	base, err := os.UserConfigDir()
+	if err != nil || base == "" {
 		home, herr := os.UserHomeDir()
 		if herr != nil {
 			return "."
 		}
-		d = filepath.Join(home, ".config", "course-downloader")
+		base = filepath.Join(home, ".config")
 	}
-	dir = d
+	dir = filepath.Join(base, appDirName)
 	return dir
 }
 
@@ -306,8 +311,21 @@ func SetFfmpeg(path string) error {
 }
 
 // DefaultOutputDir 返回默认下载目录。
+//
+// 下载的东西是用户自己的内容，要放在用户看得见的地方，
+// 所以默认是系统的「下载」文件夹下面建一个应用自己的子目录。
+// 不能放在应用自己的目录里：那在 macOS 上是隐藏的，
+// 而且把应用装到 /Applications 之后它也不该往那儿写东西。
 func DefaultOutputDir() string {
-	return filepath.Join(Dir(), "output")
+	base, err := mygo.App.Path(mygo.PathDownloads)
+	if err != nil || base == "" {
+		home, herr := os.UserHomeDir()
+		if herr != nil {
+			return filepath.Join(Dir(), "output")
+		}
+		base = filepath.Join(home, "Downloads")
+	}
+	return filepath.Join(base, "课程下载器")
 }
 
 // OutputPath 返回实际生效的下载目录。
