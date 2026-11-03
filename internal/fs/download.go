@@ -18,8 +18,6 @@ import (
 const (
 	// businessTypeCourse 是课程的业务类型，其余业务类型都是书籍。
 	businessTypeCourse = 4
-	// pageSize 是每页取多少条。
-	pageSize = 15
 )
 
 // 下载格式，和上游约定的编号一致。

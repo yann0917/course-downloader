@@ -18,9 +18,6 @@ import (
 	"github.com/yann0917/course-downloader/internal/vistopia"
 )
 
-// pageSize 是每页取多少条内容。
-const pageSize = 15
-
 // 主区域显示哪一块。
 const (
 	sectionLibrary   = "library"
@@ -447,11 +444,14 @@ func (a *App) loadItems(reset bool) {
 				a.detail = nil
 				a.detailID = ""
 				a.detailErr = ""
+			} else if n := len(st.items); n > 0 && len(items) > 0 && st.items[n-1].ID == items[0].ID {
+				// 防御：翻页翻回来的是同一份（接口不认页码），别再拼了。
+				st.hasMore = false
 			} else {
 				st.items = append(st.items, items...)
 				st.page++
 			}
-			st.hasMore = len(items) >= pageSize
+			st.hasMore = len(items) >= platform.PageSize
 		})
 	}()
 }

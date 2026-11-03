@@ -166,7 +166,7 @@ func (p *Platform) bookItems(bt int, subs []int, year int, sort int, page int) (
 		SortType:     sort,
 		BusinessType: bt,
 		PageNo:       page,
-		PageSize:     pageSize,
+		PageSize:     platform.PageSize,
 		ClassifyIds:  subs,
 		PublishYear:  year,
 	})
@@ -197,7 +197,7 @@ func (p *Platform) courseItems(subs []int, sort int, page int) ([]platform.Item,
 		Platform:     3,
 		BusinessZone: 2,
 		ClassifyIds:  subs,
-		Page:         CoursePage{PageNo: page, PageSize: pageSize},
+		Page:         CoursePage{PageNo: page, PageSize: platform.PageSize},
 	})
 	if err != nil {
 		return nil, err

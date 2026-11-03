@@ -17,6 +17,10 @@ const (
 	Vistopia Kind = "vistopia"
 )
 
+// PageSize 是列表一页取多少条。
+// 平台的分页要跟它对齐，界面靠「一页满不满」判断还有没有下一页。
+const PageSize = 15
+
 // SubCategory 是一级分类下的子分类。
 type SubCategory struct {
 	// ID 是子分类的标识。
