@@ -127,7 +127,22 @@ func (a *App) downloadModal(c *ui.Context) {
 	t := c.Theme()
 	p := a.platform()
 	formats := p.Formats(a.downloadTarget)
+	if len(formats) == 0 {
+		return
+	}
+	// 当前选中的格式要是已经没有了，就退回第一个。
 	choice := a.downloadFormat
+	found := false
+	for _, f := range formats {
+		if f.ID == choice {
+			found = true
+			break
+		}
+	}
+	if !found {
+		choice = formats[0].ID
+		a.downloadFormat = choice
+	}
 	ui.Modal(c, &a.downloadOpen, func() {
 		ui.Column(c).Width(380).Padding(20).Gap(12).Children(func() {
 			ui.Text(c, "下载").Bold().FontSize(16)

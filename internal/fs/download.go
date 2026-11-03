@@ -267,14 +267,14 @@ func (p *Platform) downloadCourse(ctx context.Context, courseId int, format stri
 		filePath := filepath.Join(dir, media.FileName(seq+"."+title, fileSuffix(format)))
 
 		report(pf, platform.Progress{
-			Stage:  platform.StageStep,
-			Title:  album,
-			Name:   title,
-			Index:  done + failed + 1,
-			Total:  len(programs),
-			Done:   done,
-			Failed: failed,
-			Dir:    dir,
+			Stage:   platform.StageStep,
+			Title:   album,
+			Name:    title,
+			Index:   done + failed + 1,
+			Total:   len(programs),
+			Done:    done,
+			Failed:  failed,
+			Dir:     dir,
 			Running: true,
 		})
 

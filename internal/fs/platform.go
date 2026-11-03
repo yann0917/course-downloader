@@ -248,11 +248,11 @@ func (p *Platform) bookDetail(bookId int) (*platform.Detail, error) {
 			Meta:    formatTime(content.BookInfo.PublishTime),
 			Kind:    "book",
 		},
-		AudioURL:    content.AudioInfo.MediaUrl,
-		CanAudio:    content.AudioInfo.MediaUrl != "",
-		CanVideo:    content.VideoInfo.MediaUrl != "",
-		CanDoc:      hasModule(content, "articles"),
-		CanMindmap:  hasModule(content, "think"),
+		AudioURL:   content.AudioInfo.MediaUrl,
+		CanAudio:   content.AudioInfo.MediaUrl != "",
+		CanVideo:   content.VideoInfo.MediaUrl != "",
+		CanDoc:     hasModule(content, "articles"),
+		CanMindmap: hasModule(content, "think"),
 	}
 	// 解读文稿是富文本，详情页要显示。
 	if fragment := moduleFragment(content, "articles"); fragment > 0 {
@@ -270,14 +270,14 @@ func (p *Platform) courseDetail(courseId int) (*platform.Detail, error) {
 	}
 	d := &platform.Detail{
 		Item: platform.Item{
-			ID:      courseID(courseId),
-			Title:   info.Title,
+			ID:       courseID(courseId),
+			Title:    info.Title,
 			Subtitle: info.SubTitle,
-			Author:  info.Author,
-			Cover:   info.AlbumCoverUrl,
-			Summary: info.AuthorIntro,
-			Meta:    fmt.Sprintf("%d节", info.TotalPublishNo),
-			Kind:    "course",
+			Author:   info.Author,
+			Cover:    info.AlbumCoverUrl,
+			Summary:  info.AuthorIntro,
+			Meta:     fmt.Sprintf("%d节", info.TotalPublishNo),
+			Kind:     "course",
 		},
 		RichText: info.ImageText,
 		CanAudio: true,
@@ -334,8 +334,8 @@ func (p *Platform) Formats(id string) []platform.Format {
 }
 
 // 内容的标识带上前缀，书籍和课程的取数方式不同。
-func bookID(id int) string    { return "book:" + strconv.Itoa(id) }
-func courseID(id int) string  { return "course:" + strconv.Itoa(id) }
+func bookID(id int) string   { return "book:" + strconv.Itoa(id) }
+func courseID(id int) string { return "course:" + strconv.Itoa(id) }
 
 // splitID 把 "book:123" 拆成种类和数字。
 func splitID(id string) (kind string, num int, err error) {

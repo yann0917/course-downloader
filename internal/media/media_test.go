@@ -47,7 +47,7 @@ func TestLimitLength(t *testing.T) {
 // TestGetUrlExt 从地址里取扩展名。
 func TestGetUrlExt(t *testing.T) {
 	cases := map[string]string{
-		"https://x.com/a/b.mp3":       ".mp3",
+		"https://x.com/a/b.mp3":      ".mp3",
 		"https://x.com/a/b.m3u8":     ".m3u8",
 		"https://x.com/a/b.mp3?x=1":  ".mp3",
 		"https://x.com/a/b":          "",

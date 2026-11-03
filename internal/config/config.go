@@ -24,6 +24,11 @@ import (
 //go:embed seed.yaml
 var seedYAML []byte
 
+// SeedYAML 返回内置的默认配置。测试要用真实的密钥时拿它。
+func SeedYAML() []byte {
+	return seedYAML
+}
+
 // Platform 标识一个内容平台。
 type Platform string
 
