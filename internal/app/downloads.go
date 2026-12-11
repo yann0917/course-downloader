@@ -40,8 +40,8 @@ func (a *App) downloadsView(c *ui.Context) {
 			return
 		}
 		ui.Scroll(c).Grow(1).PaddingX(spaceXL).Children(func() {
-			for _, task := range tasks {
-				a.taskCard(c, task)
+			for i, task := range tasks {
+				a.taskCard(c, i, task)
 			}
 		})
 	})
@@ -59,9 +59,10 @@ func (a *App) hasFinished(tasks []jobs.Task) bool {
 
 // taskCard 是一个下载任务。
 // 任务之间用细线分开，不是一个个带边框的盒子。
-func (a *App) taskCard(c *ui.Context, task jobs.Task) {
+func (a *App) taskCard(c *ui.Context, i int, task jobs.Task) {
 	t := c.Theme()
-	ui.Column(c).FillWidth().PaddingY(spaceMD).Gap(spaceSM).Children(func() {
+	ui.Column(c).Key("任务 " + task.ID).Transition(rowMotion(i)).
+		FillWidth().PaddingY(spaceMD).Gap(spaceSM).Children(func() {
 		ui.Row(c).Gap(spaceSM).AlignItems(ui.Center).Children(func() {
 			if task.Running {
 				ui.Spinner(c)
@@ -75,7 +76,7 @@ func (a *App) taskCard(c *ui.Context, task jobs.Task) {
 		if task.Name != "" {
 			ui.Text(c, task.Name).FontSize(fontBody).TextColor(t.TextMuted).SingleLine()
 		}
-		ui.Progress(c, task.Percent())
+		progressBar(c, task.Percent())
 		ui.Row(c).Gap(spaceMD).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, fmt.Sprintf("成功 %d", task.Done)).FontSize(fontCaption).TextColor(t.TextMuted)
 			if task.Failed > 0 {
@@ -149,7 +150,7 @@ func (a *App) downloadModal(c *ui.Context) {
 		choice = formats[0].ID
 		a.downloadFormat = choice
 	}
-	ui.Modal(c, &a.downloadOpen, func() {
+	appModal(c, &a.downloadOpen, func() {
 		ui.Column(c).Width(360).Padding(spaceXL).Gap(spaceMD).Children(func() {
 			ui.Text(c, "下载").FontWeight(weightSemibold).FontSize(fontHeading)
 			ui.Text(c, a.downloadTitle).TextColor(t.TextMuted).FontSize(fontBody).MaxLines(2)

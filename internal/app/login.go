@@ -20,7 +20,7 @@ func (a *App) loginModal(c *ui.Context) {
 	}
 	p := a.platform()
 	t := c.Theme()
-	ui.Modal(c, &a.loginOpen, func() {
+	appModal(c, &a.loginOpen, func() {
 		ui.Column(c).Width(380).Padding(spaceXL).Gap(spaceMD).Children(func() {
 			ui.Column(c).Gap(spaceXS).Children(func() {
 				ui.Text(c, "登录 "+p.Name()).FontWeight(weightSemibold).FontSize(fontHeading)

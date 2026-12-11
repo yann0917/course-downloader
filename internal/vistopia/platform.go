@@ -252,11 +252,16 @@ func (p *Platform) Detail(id string) (*platform.Detail, error) {
 	}
 	groups := map[string]bool{}
 	for _, a := range list.ArticleList {
+		audioURL := a.MediaKeyFullUrl
+		if audioURL == "" {
+			audioURL = a.OptionalMediaKeyFullUrl
+		}
 		ch := platform.Chapter{
 			ID:        a.ArticleId,
 			Title:     a.Title,
 			Seq:       a.SortNumber,
 			Duration:  parseSeconds(a.Duration),
+			AudioURL:  audioURL,
 			Paid:      needsVip(a.Type, a.IsVipOnly, a.IsVipFree) && a.IsPurchased != "1",
 			PaidLabel: paidLabel(a.Type, a.IsVipOnly, a.IsVipFree),
 		}

@@ -282,3 +282,18 @@ func MergeAudioAndVideo(ctx context.Context, paths []string, mergedFilePath stri
 	}
 	return nil
 }
+
+// TranscodeAudio 用 ffmpeg 把一个流地址转成本地 mp3 文件，
+// 播放器放不了 m3u8 这类分片流，放之前先转一遍。已有同名文件会被覆盖。
+func TranscodeAudio(ctx context.Context, srcPath, dstPath string) error {
+	if err := os.MkdirAll(filepath.Dir(dstPath), 0o755); err != nil {
+		return err
+	}
+	args := []string{"-y", "-i", srcPath, "-vn", "-acodec", "libmp3lame", "-b:a", "128k", dstPath}
+	cmd := exec.CommandContext(ctx, config.FfmpegPath(), args...)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("ffmpeg 执行失败: %s\n错误输出: %s", err.Error(), string(out))
+	}
+	return nil
+}
