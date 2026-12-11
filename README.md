@@ -30,7 +30,7 @@
 高对比的近黑文字、浅细的分割线、靠留白分组，
 不用大圆角，也不把什么都做成按钮。
 
-![应用图标](resources/icon.png)
+<img src="resources/icon.png" width="128" alt="应用图标">
 
 ![主界面](docs/screenshots/1-library.png)
 
