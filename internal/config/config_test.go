@@ -49,17 +49,36 @@ func TestResolveOutputDir(t *testing.T) {
 	}
 }
 
-// TestTokenFallsBackToFile 钥匙串里没有令牌时用配置文件里的。
-func TestTokenFallsBackToFile(t *testing.T) {
-	newTestConfig(t)
+// TestTokenSavedToFile 令牌保存在配置文件里，读回来还是它。
+// 不走系统钥匙串：开发时每重编一次签名就变一次，每次都要授权，太烦。
+func TestTokenSavedToFile(t *testing.T) {
+	dir := newTestConfig(t)
 	if err := SetToken(FS, "token-from-file"); err != nil {
 		t.Fatalf("保存令牌失败: %v", err)
 	}
-	mu.Lock()
-	conf.Tokens.FS = "token-from-file"
-	mu.Unlock()
+	data, err := os.ReadFile(filepath.Join(dir, "config.yaml"))
+	if err != nil {
+		t.Fatalf("读配置失败: %v", err)
+	}
+	if !strings.Contains(string(data), "token-from-file") {
+		t.Errorf("令牌没有写进配置文件:\n%s", data)
+	}
 	if got := Token(FS); got != "token-from-file" {
 		t.Errorf("Token(FS) = %q，不是 %q", got, "token-from-file")
+	}
+	// 退出登录：文件里的令牌也要清掉。
+	if err := SetToken(FS, ""); err != nil {
+		t.Fatalf("清除令牌失败: %v", err)
+	}
+	data, err = os.ReadFile(filepath.Join(dir, "config.yaml"))
+	if err != nil {
+		t.Fatalf("读配置失败: %v", err)
+	}
+	if strings.Contains(string(data), "token-from-file") {
+		t.Errorf("退出登录后令牌还在配置文件里:\n%s", data)
+	}
+	if got := Token(FS); got != "" {
+		t.Errorf("退出登录后 Token(FS) = %q，不是空", got)
 	}
 }
 

@@ -1,8 +1,9 @@
 // Package config 保存应用的配置：接口密钥、下载目录、外部工具路径，
 // 以及两个平台各自的登录令牌。
 //
-// 配置文件放在系统的用户数据目录（macOS 的 ~/Library/Application Support/…），
-// 令牌优先放在系统钥匙串（mygo.Secrets），系统没有凭据存储时退回配置文件。
+// 配置文件放在系统的用户数据目录（macOS 的 ~/Library/Application Support/…）。
+// 令牌也放配置文件里，不走系统钥匙串：这里存的只是平台的会话令牌，
+// 而钥匙串的访问授权跟着二进制签名走，开发时每重编一次就要重新授权一次，太烦。
 package config
 
 import (
@@ -49,7 +50,7 @@ type Config struct {
 	Wkhtmltopdf string `yaml:"wkhtmltopdf"`
 	// OutputDir 是下载目录，留空则用用户数据目录下的 output。
 	OutputDir string `yaml:"outputdir"`
-	// Tokens 保存两个平台的登录令牌，只在系统没有凭据存储时使用。
+	// Tokens 保存两个平台的登录令牌。
 	Tokens Tokens `yaml:"tokens"`
 }
 
@@ -73,11 +74,6 @@ var (
 	tokenMu    sync.Mutex
 	tokenCache = map[Platform]string{}
 )
-
-// secretKey 返回某个平台在系统钥匙串里的键名。
-func secretKey(p Platform) string {
-	return "course-downloader:" + string(p) + "-token"
-}
 
 // Dir 返回配置目录。
 func Dir() string {
@@ -216,8 +212,7 @@ func writeLocked() error {
 }
 
 // Token 返回某个平台保存的登录令牌。
-// 钥匙串里有就用钥匙串里的，没有就退回配置文件里的。
-// 结果记在内存里：界面上每一帧都会问一次，不该每次都去翻钥匙串。
+// 结果记在内存里：界面上每一帧都会问一次，不该每次都去读文件。
 func Token(p Platform) string {
 	tokenMu.Lock()
 	if v, ok := tokenCache[p]; ok {
@@ -235,9 +230,6 @@ func Token(p Platform) string {
 
 // readToken 真的去读一次令牌。
 func readToken(p Platform) string {
-	if t, err := secretGet(secretKey(p)); err == nil {
-		return string(t)
-	}
 	c := Get()
 	if p == FS {
 		return c.Tokens.FS
@@ -251,22 +243,6 @@ func SetToken(p Platform, token string) error {
 	tokenCache[p] = token
 	tokenMu.Unlock()
 
-	if token == "" {
-		// 退出登录：钥匙串和配置文件里的令牌都清掉。
-		_ = secretDelete(secretKey(p))
-		mu.Lock()
-		if p == FS {
-			conf.Tokens.FS = ""
-		} else {
-			conf.Tokens.Vistopia = ""
-		}
-		mu.Unlock()
-		return Save()
-	}
-	if err := secretSet(secretKey(p), []byte(token)); err == nil {
-		return nil
-	}
-	// 系统没有凭据存储时退回配置文件。
 	mu.Lock()
 	if p == FS {
 		conf.Tokens.FS = token
@@ -275,37 +251,6 @@ func SetToken(p Platform, token string) error {
 	}
 	mu.Unlock()
 	return Save()
-}
-
-// secretGet 从系统钥匙串里读一个秘密。系统没有凭据存储，或者应用还没起来时，
-// 返回错误而不是崩溃，调用方会退回配置文件。
-func secretGet(key string) (value []byte, err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			value, err = nil, fmt.Errorf("读取系统钥匙串失败: %v", r)
-		}
-	}()
-	return mygo.Secrets.Get(key)
-}
-
-// secretSet 往系统钥匙串里写一个秘密，失败时返回错误。
-func secretSet(key string, value []byte) (err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			err = fmt.Errorf("写入系统钥匙串失败: %v", r)
-		}
-	}()
-	return mygo.Secrets.Set(key, value)
-}
-
-// secretDelete 从系统钥匙串里删掉一个秘密。
-func secretDelete(key string) (err error) {
-	defer func() {
-		if r := recover(); r != nil {
-			err = fmt.Errorf("删除系统钥匙串失败: %v", r)
-		}
-	}()
-	return mygo.Secrets.Delete(key)
 }
 
 // SetOutputDir 保存下载目录。
