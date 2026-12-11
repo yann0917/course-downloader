@@ -9,6 +9,7 @@ import (
 	"github.com/yann0917/course-downloader/internal/htmlx"
 	"github.com/yann0917/course-downloader/internal/media"
 	"github.com/yann0917/course-downloader/internal/platform"
+	"github.com/yann0917/course-downloader/internal/player"
 )
 
 // libraryView 是主区域的内容页面：筛选条、内容、详情。
@@ -194,10 +195,8 @@ func (a *App) contentCard(c *ui.Context, it platform.Item, index int, selected b
 	if selected {
 		cover.Border(2, t.Accent)
 	}
-	// 指过去的时候封面轻轻浮起来。
-	if btn.Hovered() {
-		cover.Shadow(0, 2, 10, 0, ui.RGBA(0, 0, 0, 0.14))
-	}
+	// 指过去的时候封面轻轻浮起来，阴影是渐显渐隐的。
+	cover.Shadow(0, 2, 10, 0, hoverColor(cover, ui.RGBA(0, 0, 0, 0), ui.RGBA(0, 0, 0, 0.14)))
 	if btn.Clicked() {
 		a.selectedItem = index
 		a.openItem(it.ID)
@@ -239,7 +238,8 @@ func (a *App) contentList(c *ui.Context, items []platform.Item) {
 			return
 		}
 		it := items[i]
-		row := ui.Row(c).Key(it.ID).Gap(spaceMD).Padding(spaceSM, spaceMD).AlignItems(ui.Center).Children(func() {
+		row := ui.Row(c).Key(it.ID).Transition(rowMotion(i)).
+			Gap(spaceMD).Padding(spaceSM, spaceMD).AlignItems(ui.Center).Children(func() {
 			a.cover(c, it.Cover, 30, 40)
 			ui.Column(c).Grow(1).Gap(2).Children(func() {
 				ui.Text(c, it.Title).SingleLine().FontWeight(weightSemibold).FontSize(fontTitle)
@@ -369,7 +369,8 @@ func (a *App) detailPanel(c *ui.Context) {
 	d := a.detail
 	if d == nil {
 		// 还没取到，或者取的时候出错了。
-		ui.Column(c).Width(320).FillHeight().Padding(spaceXL).Gap(spaceSM).Children(func() {
+		ui.Column(c).Key("详情占位").Transition(detailMotion).
+			Width(320).FillHeight().Padding(spaceXL).Gap(spaceSM).Children(func() {
 			if a.detailErr != "" {
 				ui.Icon(c, iconAlert).FontSize(iconLG).TextColor(t.Danger)
 				ui.Text(c, a.detailErr).FontSize(fontBody).TextColor(t.Danger).MaxLines(8)
@@ -388,7 +389,8 @@ func (a *App) detailPanel(c *ui.Context) {
 		})
 		return
 	}
-	ui.Column(c).Width(340).FillHeight().Padding(spaceXL).Gap(spaceMD).Children(func() {
+	ui.Column(c).Key("详情").Transition(detailMotion).
+		Width(340).FillHeight().Padding(spaceXL).Gap(spaceMD).Children(func() {
 		ui.Row(c).Gap(spaceMD).AlignItems(ui.Start).Children(func() {
 			if d.Cover != "" {
 				a.cover(c, d.Cover, 84, 112)
@@ -417,6 +419,10 @@ func (a *App) detailPanel(c *ui.Context) {
 					}
 				}
 			})
+		}
+		// 书的详情接口直接给了整本音频，放一个播放按钮。
+		if d.AudioURL != "" {
+			a.bookPlayButton(c, d)
 		}
 		ui.Row(c).Gap(spaceSM).Children(func() {
 			if ui.PrimaryButton(c, "全部下载").Clicked() {
@@ -454,6 +460,29 @@ func (a *App) detailPanel(c *ui.Context) {
 	})
 }
 
+// bookPlayButton 是书详情里的播放按钮：图标加文字，
+// 放着时变成「暂停」。
+func (a *App) bookPlayButton(c *ui.Context, d *platform.Detail) {
+	t := c.Theme()
+	playing := a.player.StateOf(d.ID) == player.Playing
+	btn := ui.ButtonBase(c).Row().Gap(spaceSM).AlignItems(ui.Center).
+		Padding(spaceSM, spaceMD).Radius(t.Radius).Label("播放 " + d.Title)
+	btn.Children(func() {
+		icon := iconPlay
+		label := "播放"
+		if playing {
+			icon = iconPause
+			label = "暂停"
+		}
+		ui.Icon(c, icon).FontSize(iconMD).TextColor(t.Text)
+		ui.Text(c, label).FontSize(fontBody).FontWeight(weightMedium).TextColor(t.Text)
+	})
+	btn.Background(hoverColor(btn, ui.RGBA(0, 0, 0, 0), t.SurfaceHover))
+	if btn.Clicked() {
+		a.playBook(d)
+	}
+}
+
 // formatsFor 是这条内容能下的格式，按详情接口给的标志过滤。
 func (a *App) formatsFor(id string) []platform.Format {
 	all := a.platform().Formats(id)
@@ -484,8 +513,15 @@ func (a *App) chapterList(c *ui.Context, d *platform.Detail) {
 				FontWeight(weightMedium).Padding(spaceSM, 0, spaceXS, 0)
 		}
 		ch := ch
-		row := ui.Row(c).Key(d.ID+"/"+ch.ID).Gap(spaceSM).Padding(spaceXS, 0).
+		row := ui.Row(c).Key(d.ID+"/"+ch.ID).Transition(rowMotion(i)).
+			Gap(spaceSM).Padding(spaceXS, 0).
 			AlignItems(ui.Center).Children(func() {
+			// 音频接口给了就能放，点一下播放/暂停。
+			if ch.AudioURL != "" {
+				a.chapterPlayButton(c, d.ID, ch)
+			} else {
+				ui.Icon(c, iconPlay).FontSize(iconSM).TextColor(t.Border)
+			}
 			ui.Text(c, ch.Seq).TextColor(t.TextMuted).FontSize(fontCaption).Width(28)
 			ui.Text(c, ch.Title).Grow(1).SingleLine().FontSize(fontBody)
 			if ch.Paid {
@@ -503,6 +539,28 @@ func (a *App) chapterList(c *ui.Context, d *platform.Detail) {
 		if i > 0 {
 			row.BorderWidth(0, 0, 1, 0).BorderColor(t.Border)
 		}
+	}
+}
+
+// chapterPlayButton 是章节行开头的播放按钮：放这条时变成暂停。
+func (a *App) chapterPlayButton(c *ui.Context, contentID string, ch platform.Chapter) {
+	t := c.Theme()
+	icon := iconPlay
+	if a.player.StateOf(chapterTrack(contentID, ch).Key) == player.Playing {
+		icon = iconPause
+	}
+	color := t.TextMuted
+	if icon == iconPause {
+		color = t.Accent
+	}
+	var ic ui.Element
+	btn := ui.ButtonBase(c).Padding(spaceXS).Label("播放 " + ch.Title)
+	btn.Children(func() {
+		ic = ui.Icon(c, icon).FontSize(iconSM)
+	})
+	ic.TextColor(hoverColor(ic, color, t.Text))
+	if btn.Clicked() {
+		a.playChapter(contentID, ch)
 	}
 }
 

@@ -15,6 +15,7 @@ import (
 	"github.com/yann0917/course-downloader/internal/fs"
 	"github.com/yann0917/course-downloader/internal/jobs"
 	"github.com/yann0917/course-downloader/internal/platform"
+	"github.com/yann0917/course-downloader/internal/player"
 	"github.com/yann0917/course-downloader/internal/vistopia"
 )
 
@@ -33,6 +34,21 @@ type App struct {
 	active    int
 	jobs      *jobs.Manager
 	images    *imageCache
+	player    *player.Manager
+
+	// 底部播放条的进度滑块，0 到 1。
+	scrub float64
+	// scrubHeld 是用户正拖着进度滑块，期间不拿播放位置盖掉它。
+	scrubHeld bool
+
+	// 连播列表：从详情页点播放时，能放的节按顺序排成一队，
+	// 上一条/下一条在队里切，一条放完自动接下一条。
+	queue    []player.Track
+	queuePos int
+
+	// 底部播放条的音量滑块，0 到 1；静音前的音量记着，取消静音时换回来。
+	volume           float64
+	volumeBeforeMute float64
 
 	// sideSel 是侧边栏选中的项。
 	sideSel string
@@ -120,6 +136,7 @@ func New() *App {
 		platforms: []platform.Platform{fs.New(), vistopia.New()},
 		jobs:      jobs.New(),
 		images:    newImageCache(),
+		player:    player.New(),
 		section:   sectionLibrary,
 		states:    map[platform.Kind]*browseState{},
 	}
@@ -129,6 +146,12 @@ func New() *App {
 	a.selectedItem = -1
 	a.selectedRow = -1
 	a.sideSel = "platform:" + string(a.platform().ID())
+	a.volume = 1
+	a.volumeBeforeMute = 1
+	// 一条自然放完就接队里的下一条；没有下一条就停在暂停上。
+	a.player.SetOnTrackEnd(func() {
+		a.update(func() { a.playQueueStep(1) })
+	})
 	return a
 }
 
@@ -139,6 +162,9 @@ func (a *App) SetWindow(win *mygo.Window) {
 		a.update(func() {})
 	})
 	a.images.SetNotify(func() {
+		a.update(func() {})
+	})
+	a.player.SetNotify(func() {
 		a.update(func() {})
 	})
 }
@@ -209,7 +235,10 @@ func (a *App) view(c *ui.Context) {
 	c.SetTheme(appTheme(c))
 	t := c.Theme()
 
-	ui.Row(c).Fill().AlignItems(ui.Stretch).Children(func() {
+	// Grow(1) 而不是 Fill：Fill 把父容器的整个内容框都占住，内容一高
+	// （课程网格铺满），底下播放条的 56 就被顶出窗口裁掉了；
+	// Grow 只吃完播放条之后剩下的高度，条永远在窗口里。
+	ui.Row(c).FillWidth().Grow(1).AlignItems(ui.Stretch).Children(func() {
 		a.sidebar(c)
 		ui.Divider(c).Background(t.Border)
 		ui.Column(c).Grow(1).MinWidth(0).FillHeight().Children(func() {
@@ -227,6 +256,7 @@ func (a *App) view(c *ui.Context) {
 	})
 	a.loginModal(c)
 	a.downloadModal(c)
+	a.playerBar(c)
 }
 
 // sidebar 是左边的导航：平台、分类，还有下载任务和设置。

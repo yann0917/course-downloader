@@ -121,17 +121,19 @@ func filterItem(c *ui.Context, label string, on bool, action func()) {
 }
 
 // iconButton 是一个只有图标的按钮：没有边框，没有底色，
-// 平时是灰的，指过去变深。
+// 平时是灰的，指过去渐变成深色。action 是 nil 时灰着不可点。
 func iconButton(c *ui.Context, icon *ui.SVG, tip string, action func()) {
 	t := c.Theme()
 	var ic ui.Element
 	btn := ui.ButtonBase(c).Padding(spaceXS).Label(tip)
 	btn.Children(func() {
-		ic = ui.Icon(c, icon).FontSize(iconSM).TextColor(t.TextMuted)
+		ic = ui.Icon(c, icon).FontSize(iconSM)
 	})
-	if btn.Hovered() {
-		ic.TextColor(t.Text)
+	if action == nil {
+		ic.TextColor(t.TextMuted)
+		return
 	}
+	ic.TextColor(hoverColor(ic, t.TextMuted, t.Text))
 	if btn.Clicked() {
 		action()
 	}

@@ -313,6 +313,7 @@ func (p *Platform) courseDetail(courseId int) (*platform.Detail, error) {
 			Title:     p.Title,
 			Seq:       p.Seq,
 			Duration:  p.Duration,
+			AudioURL:  p.AudioUrl,
 			Paid:      !p.Free && !p.Unlock,
 			PaidLabel: "需解锁",
 		}

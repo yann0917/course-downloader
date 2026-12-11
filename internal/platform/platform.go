@@ -96,6 +96,9 @@ type Chapter struct {
 	Paid bool
 	// PaidLabel 是 Paid 时显示的标签，比如「会员专享」。
 	PaidLabel string
+	// AudioURL 是这一节的音频地址，接口给什么就放什么，
+	// 接口不给（比如要会员）就是空。
+	AudioURL string
 }
 
 // Detail 是一条内容的详情。
