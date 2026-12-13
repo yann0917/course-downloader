@@ -5,17 +5,6 @@
 界面是 Go 原生写的，MyGo 自己画在 GPU 上，**没有网页、没有 JavaScript、不用起本地服务器**，
 窗口打开即用，内存占用也就几十 MB。
 
-原来两个项目是分开的两套：
-
-| | fs-gui | vistopia-gui |
-|---|---|---|
-| 前端 | React 18 + Vite + Tailwind，跑在 Gin 起的 `:8080` 上 | Vue 3 + Vite + Tailwind，跑在 Gin 起的 `:8080` 上 |
-| 接口 | `gateway-api.dushu365.com`，整段请求体和响应体 AES-ECB 加密 | `www.vistopia.com.cn`，普通 JSON，令牌走 `api_token` 查询参数 |
-| 下载格式 | MP3、MP4、Markdown、PDF、思维导图 | MP3、Markdown、PDF |
-| 账号 | 一套 | 另一套 |
-
-现在它们共用一个窗口、一套界面和一套任务队列，账号仍然是分开的：
-每个平台记得自己的登录状态和浏览位置，切换平台互不干扰。
 
 ## ⚠️ 特别声明
 
@@ -25,12 +14,8 @@
 
 ## ✨ 界面
 
-界面按 [ui-ux-pro-max](https://github.com/) 生成的 Minimalism & Swiss 风格做的，
+界面按 [ui-ux-pro-max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) 生成的 Minimalism & Swiss 风格做的，
 规范存在 [design-system/course-downloader/MASTER.md](design-system/course-downloader/MASTER.md)：
-高对比的近黑文字、浅细的分割线、靠留白分组，
-不用大圆角，也不把什么都做成按钮。
-
-<img src="resources/icon.png" width="128" alt="应用图标">
 
 ![主界面](docs/screenshots/1-library.png)
 
@@ -221,16 +206,6 @@ course-downloader/
 都关在自己的包里。加第三个平台只要再实现一遍这个接口。
 
 ## 🔧 依赖
-
-| 模块 | 用途 |
-|---|---|
-| `github.com/egoist/mygo` | 窗口和原生界面 |
-| `github.com/go-resty/resty/v2` | 上游接口的 HTTP 客户端 |
-| `github.com/PuerkitoBio/goquery` | HTML 解析，转 Markdown 和 PDF 要用 |
-| `github.com/bogem/id3v2/v2` | 给下载的 MP3 写标签 |
-| `github.com/carlos7ags/folio` | 内置的 HTML 转 PDF 引擎 |
-| `github.com/SebastiaanKlippert/go-wkhtmltopdf` | 可选的 PDF 后备引擎 |
-| `gopkg.in/yaml.v3` | 配置文件 |
 
 外部程序只有一个 **ffmpeg**，处理视频和 m3u8 分片流时要用。
 PDF 默认用应用内置的引擎，不需要装任何东西。
