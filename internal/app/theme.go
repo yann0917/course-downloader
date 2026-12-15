@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/egoist/mygo/ui"
 
+	"github.com/yann0917/course-downloader/internal/config"
 	"github.com/yann0917/course-downloader/internal/platform"
 )
 
@@ -54,8 +55,17 @@ const (
 
 // appTheme 把系统主题调成规范里的样子：
 // 纸一样的背景、浮在上面的控件、浅细的分割线、小圆角。
-func appTheme(c *ui.Context) *ui.Theme {
+// 显示模式在设置里选：浅色、深色，或者跟随系统（默认）。
+// 原生外观（标题栏、菜单）归 mygo.Theme.SetSource 管，settings.go 里切；
+// 这里把自绘这半边的 Dark 和调色板一起定死，不然图标的深浅变体还跟着系统走。
+func (a *App) appTheme(c *ui.Context) *ui.Theme {
 	t := *c.Theme()
+	switch a.themeMode {
+	case config.ThemeLight:
+		t.Dark = false
+	case config.ThemeDark:
+		t.Dark = true
+	}
 	if t.Dark {
 		t.Background = ui.Hex("#09090b")
 		t.Surface = ui.Hex("#18181b")

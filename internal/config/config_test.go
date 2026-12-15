@@ -193,3 +193,40 @@ func TestDirNameMatchesSlug(t *testing.T) {
 		t.Errorf("默认配置目录 %q 跟 mygo.json 的 slug %q 不一致", got, cfg.Slug)
 	}
 }
+
+// TestSetTheme 显示模式只认三个值，存进配置文件；老配置里没有就是跟随系统。
+func TestSetTheme(t *testing.T) {
+	dir := newTestConfig(t)
+	// 换成一份没有 theme 键的老配置文件，读进来是空，按跟随系统算。
+	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("aeskey: \"\"\n"), 0o600); err != nil {
+		t.Fatalf("写老配置失败: %v", err)
+	}
+	if err := Load(); err != nil {
+		t.Fatalf("读取老配置失败: %v", err)
+	}
+	if got := Get().Theme; got != "" {
+		t.Errorf(`老配置的显示模式应该是空，实际 %q`, got)
+	}
+	for _, mode := range []string{ThemeDark, ThemeLight, ThemeSystem} {
+		if err := SetTheme(mode); err != nil {
+			t.Fatalf("保存显示模式 %s 失败: %v", mode, err)
+		}
+		if got := Get().Theme; got != mode {
+			t.Errorf("SetTheme(%s) 之后 Get().Theme = %q", mode, got)
+		}
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "config.yaml"))
+	if err != nil {
+		t.Fatalf("读配置失败: %v", err)
+	}
+	if !strings.Contains(string(data), "theme: system") {
+		t.Errorf("显示模式没有写进配置文件:\n%s", data)
+	}
+	// 没见过的值不保存，原来的也不动。
+	if err := SetTheme("蓝色"); err == nil {
+		t.Error("未知的显示模式不该保存成功")
+	}
+	if got := Get().Theme; got != ThemeSystem {
+		t.Errorf("保存失败之后显示模式不该变，实际 %q", got)
+	}
+}

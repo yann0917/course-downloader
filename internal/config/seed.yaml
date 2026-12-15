@@ -11,10 +11,12 @@
 # ffmpeg    ffmpeg 可执行文件的位置，留空则从 PATH 里找
 # wkhtmltopdf wkhtmltopdf 的位置，留空则 PDF 用应用内置的引擎
 # outputdir 下载目录，留空则用用户数据目录下的 output
-# tokens    两个平台各自的登录令牌，登录后会存进系统钥匙串
+# theme     显示模式：system 跟随系统（默认）、light 浅色、dark 深色
+# tokens    两个平台各自的登录令牌，登录后写进这份配置文件
 aeskey: yZNpcKn6dJ4aveljI4kCrB/JhmR2CSND
 ffmpeg: /opt/homebrew/bin/ffmpeg
 outputdir: ""
+theme: system
 tokens:
   fs: 20260405ZAOKTWwlKg9pgdiFn3X
   vistopia: MSIvHVtMIdqlgx0vm5zbnUqx4E0ASfteLmA3T3zkDjTyIoJy3wKxxVy9JrL4p8sL

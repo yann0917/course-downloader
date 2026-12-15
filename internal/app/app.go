@@ -12,6 +12,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/markdown"
 
+	"github.com/yann0917/course-downloader/internal/config"
 	"github.com/yann0917/course-downloader/internal/fs"
 	"github.com/yann0917/course-downloader/internal/jobs"
 	"github.com/yann0917/course-downloader/internal/platform"
@@ -94,11 +95,14 @@ type App struct {
 	// 设置弹窗。
 	settingsOpen   bool
 	settingsLoaded bool
-	outDir         string
-	wkPath         string
-	aesKey         string
-	ffmpegPath     string
-	settingsMsg    string
+	// themeMode 是生效的显示模式，themeIdx 是设置页分段控件绑的下标。
+	themeMode   string
+	themeIdx    int
+	outDir      string
+	wkPath      string
+	aesKey      string
+	ffmpegPath  string
+	settingsMsg string
 
 	// 下载弹窗。
 	downloadOpen    bool
@@ -148,6 +152,9 @@ func New() *App {
 	a.sideSel = "platform:" + string(a.platform().ID())
 	a.volume = 1
 	a.volumeBeforeMute = 1
+	// 显示模式在配置里，配置在 main 里已经读过；
+	// 没配就是空，appTheme 按跟随系统处理。
+	a.themeMode = config.Get().Theme
 	// 一条自然放完就接队里的下一条；没有下一条就停在暂停上。
 	a.player.SetOnTrackEnd(func() {
 		a.update(func() { a.playQueueStep(1) })
@@ -231,8 +238,8 @@ func (a *App) update(fn func()) {
 // 工具栏和筛选条只能用 FillWidth（占满宽度，高度按内容来），
 // 否则它们会把整列的高度吃光，下面的内容就被挤成 0。
 func (a *App) view(c *ui.Context) {
-	// 系统主题跟着桌面走，只把圆角调大一点。
-	c.SetTheme(appTheme(c))
+	// 主题按设置的显示模式来：浅色、深色，或者跟着桌面走。
+	c.SetTheme(a.appTheme(c))
 	t := c.Theme()
 
 	// Grow(1) 而不是 Fill：Fill 把父容器的整个内容框都占住，内容一高

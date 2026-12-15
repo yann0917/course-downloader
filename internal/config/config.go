@@ -50,9 +50,22 @@ type Config struct {
 	Wkhtmltopdf string `yaml:"wkhtmltopdf"`
 	// OutputDir 是下载目录，留空则用用户数据目录下的 output。
 	OutputDir string `yaml:"outputdir"`
+	// Theme 是显示模式：ThemeSystem 跟随系统（默认）、ThemeLight 浅色、ThemeDark 深色。
+	// 留空也是跟随系统，老配置文件里没有这个键。
+	Theme string `yaml:"theme"`
 	// Tokens 保存两个平台的登录令牌。
 	Tokens Tokens `yaml:"tokens"`
 }
+
+// 显示模式的取值。
+const (
+	// ThemeSystem 跟着系统的浅色/深色走。
+	ThemeSystem = "system"
+	// ThemeLight 固定浅色。
+	ThemeLight = "light"
+	// ThemeDark 固定深色。
+	ThemeDark = "dark"
+)
 
 // Tokens 是两个平台各自的登录令牌。
 type Tokens struct {
@@ -259,6 +272,30 @@ func SetOutputDir(dir string) error {
 	conf.OutputDir = dir
 	mu.Unlock()
 	return Save()
+}
+
+// SetTheme 保存显示模式。只认 ThemeSystem、ThemeLight、ThemeDark。
+func SetTheme(mode string) error {
+	switch mode {
+	case ThemeSystem, ThemeLight, ThemeDark:
+	default:
+		return fmt.Errorf("未知的显示模式 %q", mode)
+	}
+	mu.Lock()
+	conf.Theme = mode
+	mu.Unlock()
+	return Save()
+}
+
+// ThemeOrSystem 返回生效的显示模式：空的和没见过的都按跟随系统算。
+// 启动时拿它的值调 mygo.Theme.SetSource。
+func ThemeOrSystem() string {
+	c := Get()
+	switch c.Theme {
+	case ThemeLight, ThemeDark:
+		return c.Theme
+	}
+	return ThemeSystem
 }
 
 // SetWkhtmltopdf 保存 wkhtmltopdf 路径。
