@@ -46,7 +46,6 @@ func (a *App) settingsView(c *ui.Context) {
 						a.pickFolder()
 					}
 				})
-				ui.Text(c, "当前生效："+config.OutputPath()).FontSize(fontCaption).TextColor(t.TextMuted)
 			})
 
 			ui.Text(c, "PDF 引擎").FontWeight(weightSemibold).FontSize(fontBody)
@@ -57,19 +56,14 @@ func (a *App) settingsView(c *ui.Context) {
 						a.pickWkhtmltopdf()
 					}
 				})
-				if detected := config.DetectWkhtmltopdf(); detected != "" {
-					ui.Text(c, "检测到："+detected).FontSize(fontCaption).TextColor(t.TextMuted)
-				}
 			})
 
 			ui.Text(c, "樊登读书").FontWeight(weightSemibold).FontSize(fontBody)
 			a.settingRow(c, "AES 密钥", func() {
 				ui.TextInput(c, &a.aesKey).Grow(1).Placeholder("24 或 32 位密钥")
-				ui.Text(c, "这个平台必须要它，没有的话取不到内容").FontSize(fontCaption).TextColor(t.TextMuted)
 			})
 			a.settingRow(c, "ffmpeg 路径", func() {
 				ui.TextInput(c, &a.ffmpegPath).Grow(1).Placeholder("留空则从 PATH 里找")
-				ui.Text(c, "视频和 m3u8 分片流要用它").FontSize(fontCaption).TextColor(t.TextMuted)
 			})
 
 			ui.Text(c, "账号").FontWeight(weightSemibold).FontSize(fontBody)
