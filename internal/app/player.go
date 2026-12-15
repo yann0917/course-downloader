@@ -179,9 +179,13 @@ func (a *App) playerBar(c *ui.Context) {
 		}
 
 		sl := ui.Slider(c, &a.scrub, 0, 1).Grow(1)
-		a.scrubHeld = sl.Dragging()
+		// 按上就算在拖：Pressed 从按住那一帧就是真，
+		// Dragging 要挪过几像素、识别器认了才算，按住不动的那段是空的。
+		a.scrubHeld = sl.Pressed() || sl.Dragging()
 		if sl.Changed() {
-			a.player.Seek(time.Duration(a.scrub * dur.Seconds()))
+			// 拖到时长的一小段：比例乘时长本身（纳秒数），
+			// 不能拿 Seconds() 的结果转 Duration，那会把秒当纳秒，一拖就跳回开头。
+			a.player.Seek(time.Duration(float64(dur) * a.scrub))
 		}
 		ui.Textf(c, "%s / %s", formatClock(pos), formatClock(dur)).FontSize(fontCaption).
 			TextColor(t.TextMuted).Width(108).SingleLine()
