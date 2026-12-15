@@ -38,6 +38,17 @@ func (a *App) settingsView(c *ui.Context) {
 		})
 		ui.Divider(c).Background(t.Border)
 		ui.Scroll(c).Grow(1).PaddingX(spaceXL).Gap(spaceXL).Children(func() {
+			ui.Text(c, "外观").FontWeight(weightSemibold).FontSize(fontBody)
+			a.settingRow(c, "显示模式", func() {
+				// 套一层 Row：分段控件跟着内容走，不把这一行撑满。
+				ui.Row(c).Gap(spaceSM).Children(func() {
+					seg := ui.Segmented(c, &a.themeIdx, "浅色", "深色", "跟随系统").Label("显示模式")
+					if seg.Changed() {
+						a.applyThemeMode(themeNameOf(a.themeIdx))
+					}
+				})
+			})
+
 			ui.Text(c, "下载").FontWeight(weightSemibold).FontSize(fontBody)
 			a.settingRow(c, "下载目录", func() {
 				ui.Row(c).Gap(spaceSM).Children(func() {
@@ -93,6 +104,28 @@ func (a *App) settingsView(c *ui.Context) {
 	})
 }
 
+// themeNames 是显示模式的取值，和分段控件的「浅色 / 深色 / 跟随系统」一一对应。
+var themeNames = [3]string{config.ThemeLight, config.ThemeDark, config.ThemeSystem}
+
+// themeIndexOf 把显示模式的值换成分段控件的下标。
+// 空值和老配置文件里没有的键都是跟随系统。
+func themeIndexOf(mode string) int {
+	for i, m := range themeNames {
+		if m == mode {
+			return i
+		}
+	}
+	return len(themeNames) - 1
+}
+
+// themeNameOf 把分段控件的下标换回显示模式的值。
+func themeNameOf(idx int) string {
+	if idx < 0 || idx >= len(themeNames) {
+		return config.ThemeSystem
+	}
+	return themeNames[idx]
+}
+
 // loadSettings 把配置读进表单，只在第一次进来时读。
 func (a *App) loadSettings() {
 	if a.settingsLoaded {
@@ -100,10 +133,29 @@ func (a *App) loadSettings() {
 	}
 	a.settingsLoaded = true
 	c := config.Get()
+	a.themeIdx = themeIndexOf(a.themeMode)
 	a.outDir = c.OutputDir
 	a.wkPath = c.Wkhtmltopdf
 	a.aesKey = c.AESKey
 	a.ffmpegPath = c.Ffmpeg
+}
+
+// applyThemeMode 切换显示模式：存进配置，原生外观（标题栏这些）也跟着切；
+// 自绘的界面由 appTheme 每帧按 themeMode 画。点了分段就调用，不等「保存」。
+func (a *App) applyThemeMode(mode string) {
+	if a.themeMode == mode {
+		return
+	}
+	a.themeMode = mode
+	if err := config.SetTheme(mode); err != nil {
+		a.settingsMsg = "保存显示模式失败：" + err.Error()
+		return
+	}
+	// 原生那半边要走应用级的外观。测试里没有跑起来的应用，
+	// SetSource 会一直等 App.Run，所以只在有窗口时调。
+	if a.win != nil {
+		mygo.Theme.SetSource(mygo.ThemeSource(mode))
+	}
 }
 
 // saveSettings 保存设置。

@@ -17,6 +17,8 @@ func main() {
 	if err := config.Load(); err != nil {
 		log.Printf("读取配置失败: %v", err)
 	}
+	// 显示模式在窗口出来之前定好，标题栏这些原生外观从第一帧就跟着它。
+	mygo.Theme.SetSource(mygo.ThemeSource(config.ThemeOrSystem()))
 	// 窗口状态跟配置放在一起，应用的数据都在一个目录里。
 	mygo.App.SetWindowStateStore(config.WindowStateStore())
 	a := app.New()
