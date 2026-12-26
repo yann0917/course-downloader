@@ -1,0 +1,119 @@
+# 推一个 v 开头的 tag（如 v1.2.0）就发版：先跑测试，三个平台各自打包，
+# 最后把安装包和 SHA256SUMS 挂到 GitHub Release 上。手动触发只构建、不发 Release。
+name: 发布
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: 测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      # 渲染快照测试往这个目录里写图，目录不在会假失败
+      - run: |
+          mkdir -p /tmp/course-downloader-shots
+          go test ./...
+
+  build:
+    name: 构建 ${{ matrix.name }}
+    needs: test
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      # 一个平台挂了，其它平台照常构建
+      fail-fast: false
+      matrix:
+        include:
+          # 签名和 dmg 只能在 macOS 上做；Apple 芯片和 Intel 各出一个包
+          - name: macOS
+            os: macos-latest
+            platform: darwin/arm64,darwin/amd64
+          # mygo 不用 cgo，Windows 和 Linux 的包在 Ubuntu 上交叉编译就行
+          - name: Windows
+            os: ubuntu-latest
+            platform: windows/amd64,windows/arm64
+          - name: Linux
+            os: ubuntu-latest
+            platform: linux/amd64,linux/arm64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # Windows 的安装程序用 NSIS 做，Ubuntu 上得自己装
+      - name: 安装 NSIS
+        if: matrix.name == 'Windows'
+        run: |
+          sudo apt-get update && sudo apt-get install -y nsis
+          # Debian 打包的 makensis 在非 UTF-8 的 locale 下会段错误
+          echo "LC_ALL=C.UTF-8" >> "$GITHUB_ENV"
+      - name: 构建
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          version="$(jq -r .version mygo.json)"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # 版本号跟着 tag 走：v1.2.0 → 1.2.0
+            version="${GITHUB_REF_NAME#v}"
+          else
+            # 手动触发的不是正式版本，带上 commit 短哈希
+            version="$version+${GITHUB_SHA::7}"
+          fi
+          go tool mygo build -platform "$PLATFORM" -version "$version"
+      # 只挑用户要下载的：dmg、安装程序、Linux 的包和安装脚本
+      - name: 收集安装包
+        run: |
+          mkdir -p dist
+          for f in build/*/*.dmg build/*/*-setup-*.exe build/*/*.deb build/*/*.rpm build/*/*.tar.gz build/*/install.sh; do
+            [ -e "$f" ] && cp "$f" dist/
+          done
+          ls -l dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ matrix.name }}
+          path: dist
+          if-no-files-found: error
+
+  release:
+    name: 发布
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installers-*
+          path: dist
+          merge-multiple: true
+      - name: 挂到 Release 上
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
+          mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS
+          # 版本号带 - 的（v1.3.0-beta.1）按预发布处理
+          args=()
+          case "$TAG" in *-*) args+=(--prerelease) ;; esac
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # 重跑时 Release 已经在了，只把文件覆盖上去
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$TAG" --generate-notes "${args[@]}" ./*
+          fi

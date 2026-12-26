@@ -64,12 +64,32 @@
 
 ### 方式一：下载预编译版本
 
-`go tool mygo build` 会在 `build/` 下生成 `.app`（macOS）、`.exe`（Windows）和
-Linux 的可执行文件与安装包。
+到 [Releases](https://github.com/yann0917/course-downloader/releases) 下载对应系统的安装包：
+
+| 系统 | 文件 | 怎么装 |
+|---|---|---|
+| macOS | `course-downloader-<版本>-arm64.dmg`（Apple 芯片）、`-amd64.dmg`（Intel） | 打开后把应用拖进「应用程序」 |
+| Windows | `course-downloader-setup-<版本>-amd64.exe` | 双击安装，装在当前用户目录下，不需要管理员权限；ARM 设备下 `-arm64.exe` |
+| Linux | `course-downloader_<版本>_amd64.deb` | Debian / Ubuntu 用 `.deb`，Fedora 用 `.rpm`；其它发行版把 `install.sh` 和 `-linux-amd64.tar.gz` 放进同一个目录，`sh install.sh` |
+
+ARM 版 Linux 包的文件名里是 `arm64`（RPM 是 `aarch64`）。`SHA256SUMS` 是各个文件的 SHA-256。
+
+安装包没有做代码签名和公证，第一次打开会被系统拦一下，手动放行就行：
+
+- **macOS** —— Gatekeeper 拦下后，到「系统设置 → 隐私与安全性」里点「仍要打开」。
+  没有这个按钮、或者提示应用「已损坏」时，在终端里去掉隔离属性再打开：
+
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/课程下载器.app
+  ```
+
+- **Windows** —— SmartScreen 提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。
+- **Linux** —— 包管理器不检查本地安装包的签名，不会拦。
 
 ### 方式二：从源码构建
 
-需要 Go 1.27.3 以上。
+需要 Go 1.27.3 以上。`go tool mygo build` 会在 `build/` 下生成 `.app`（macOS）、
+`.exe`（Windows）和 Linux 的可执行文件与安装包。
 
 ```bash
 git clone <这个仓库>
@@ -97,6 +117,18 @@ LIVE=1 go test -run TestLive ./...
 ```bash
 SNAPSHOT_DIR=/tmp/shots go test -run TestRenderSnapshots ./internal/app/
 ```
+
+### 发新版本
+
+版本号以 tag 为准。推一个 `v` 开头的 tag 上去，GitHub Actions 会先跑测试，
+再打出三个平台的安装包，发到 Releases：
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+想先确认打包没问题，可以在 Actions 里手动运行「发布」，只产出构建文件，不发 Release。
 
 ## 🔑 登录与配置
 
