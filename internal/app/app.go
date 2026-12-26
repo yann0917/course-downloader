@@ -152,6 +152,10 @@ func New() *App {
 	}
 	a.selectedItem = -1
 	a.selectedRow = -1
+	// 列表和网格的选中项一直指着这两个值。mygo 里 Selected 为 nil 的意思是
+	// 「这个列表不响应选择」，不是「没选中」；没选中写 -1，指针别置空。
+	a.listState.Selected = &a.selectedRow
+	a.gridState.Selected = &a.selectedItem
 	a.sideSel = "platform:" + string(a.platform().ID())
 	a.volume = 1
 	a.volumeBeforeMute = 1
@@ -408,8 +412,6 @@ func (a *App) sectionTitle() string {
 
 // clearSelection 清掉当前的选中，避免搜索之后还留着旧的选择。
 func (a *App) clearSelection() {
-	a.listState.Selected = nil
-	a.gridState.Selected = nil
 	a.selectedRow = -1
 	a.selectedItem = -1
 	a.detail = nil
@@ -483,7 +485,7 @@ func (a *App) loadItems(reset bool) {
 			if reset {
 				st.items = items
 				st.page = 2
-				a.listState.Selected = nil
+				a.selectedRow = -1
 				a.detail = nil
 				a.detailID = ""
 				a.detailErr = ""

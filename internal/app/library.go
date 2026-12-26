@@ -151,10 +151,6 @@ func (a *App) contentArea(c *ui.Context) {
 		}
 		return i
 	}
-	if a.gridState.Selected == nil {
-		a.selectedItem = -1
-		a.gridState.Selected = &a.selectedItem
-	}
 
 	grid := ui.GridView(c, &a.gridState, len(items), 172, 296, func(i int) {
 		if i >= len(items) {
@@ -163,7 +159,7 @@ func (a *App) contentArea(c *ui.Context) {
 		a.contentCard(c, items[i], i, a.selectedItem == i)
 	}).Grow(1).FillHeight()
 
-	if grid.Changed() && a.gridState.Selected != nil {
+	if grid.Changed() {
 		idx := *a.gridState.Selected
 		if idx >= 0 && idx < len(items) {
 			a.openItem(items[idx].ID)
@@ -228,10 +224,6 @@ func (a *App) contentList(c *ui.Context, items []platform.Item) {
 		}
 		return i
 	}
-	if a.listState.Selected == nil {
-		a.selectedRow = -1
-		a.listState.Selected = &a.selectedRow
-	}
 
 	list := ui.List(c, &a.listState, len(items), func(i int) {
 		if i >= len(items) {
@@ -252,7 +244,7 @@ func (a *App) contentList(c *ui.Context, items []platform.Item) {
 		}
 	}).Grow(1).FillHeight()
 
-	if list.Changed() && a.listState.Selected != nil {
+	if list.Changed() {
 		idx := *a.listState.Selected
 		if idx >= 0 && idx < len(items) {
 			a.openItem(items[idx].ID)
@@ -383,8 +375,8 @@ func (a *App) detailPanel(c *ui.Context) {
 				a.detail = nil
 				a.detailID = ""
 				a.detailErr = ""
-				a.listState.Selected = nil
-				a.gridState.Selected = nil
+				a.selectedRow = -1
+				a.selectedItem = -1
 			}
 		})
 		return
@@ -433,8 +425,8 @@ func (a *App) detailPanel(c *ui.Context) {
 				a.detailID = ""
 				a.detailErr = ""
 				a.detailMD = ""
-				a.listState.Selected = nil
-				a.gridState.Selected = nil
+				a.selectedRow = -1
+				a.selectedItem = -1
 			}
 		})
 		// 章节是课程有的，文字稿是书有的。
