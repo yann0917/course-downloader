@@ -110,6 +110,9 @@ type App struct {
 	downloadTitle   string
 	downloadFormat  string
 	downloadChapter string
+
+	// 更新提示。
+	upd updateState
 }
 
 // browseState 是一个平台的浏览状态：分类、筛选、列表。
@@ -186,12 +189,14 @@ func (a *App) ViewFunc() func(c *ui.Context) {
 	return a.view
 }
 
-// Start 取第一个平台的分类，界面从这里开始有东西。
+// Start 取第一个平台的分类，界面从这里开始有东西；
+// 再过一小会儿在后台看看有没有新版本。
 func (a *App) Start() {
 	a.loadCategories()
 	for _, p := range a.platforms {
 		a.refreshUser(p)
 	}
+	a.scheduleUpdateCheck()
 }
 
 // refreshUser 在后台取一次用户资料，取到了再刷新界面。
@@ -263,6 +268,7 @@ func (a *App) view(c *ui.Context) {
 	})
 	a.loginModal(c)
 	a.downloadModal(c)
+	a.updateModal(c)
 	a.playerBar(c)
 }
 

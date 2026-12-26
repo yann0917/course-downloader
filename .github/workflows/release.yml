@@ -1,5 +1,6 @@
 # 推一个 v 开头的 tag（如 v1.2.0）就发版：先跑测试，三个平台各自打包，
-# 最后把安装包和 SHA256SUMS 挂到 GitHub Release 上。手动触发只构建、不发 Release。
+# mygo 把安装包和签过名的更新文件传到 Release 草稿上，最后发布。
+# 手动触发只跑测试和构建，不发 Release。
 name: 发布
 
 on:
@@ -26,9 +27,50 @@ jobs:
           mkdir -p /tmp/course-downloader-shots
           go test ./...
 
+  version:
+    name: 版本
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # 建 Release 草稿
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 定版本号，tag 运行时先建好 Release 草稿
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # 版本号跟着 tag 走：v1.2.0 → 1.2.0
+            version="${GITHUB_REF_NAME#v}"
+            # 更新提示里显示的是 CHANGELOG.md 里这个版本的小节，漏写了构建会失败，
+            # 不如在这里就停住。
+            esc="$(printf '%s' "$version" | sed -e 's/[.+]/\\&/g')"
+            if ! grep -qE "^## \\[?${esc}\\]?([[:space:]]|$)" CHANGELOG.md; then
+              echo "::error file=CHANGELOG.md,title=缺 ${version} 的小节::CHANGELOG.md 里没有 ${version} 的小节，先写上「## [${version}] - 日期」再发"
+              exit 1
+            fi
+            # 三个平台要往同一个 Release 上传，草稿得先建好，不然各建各的。
+            # 版本号带 - 的（v1.3.0-beta.1）按预发布处理。
+            args=()
+            case "$TAG" in *-*) args+=(--prerelease) ;; esac
+            if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+                --title "$TAG" --generate-notes "${args[@]}"
+            fi
+          else
+            # 手动触发的不是正式版本：mygo.json 里的版本号，带上 commit 短哈希
+            version="$(jq -r .version mygo.json)+${GITHUB_SHA::7}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   build:
     name: 构建 ${{ matrix.name }}
-    needs: test
+    needs: [test, version]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -62,21 +104,21 @@ jobs:
       - name: 构建
         env:
           PLATFORM: ${{ matrix.platform }}
+          VERSION: ${{ needs.version.outputs.version }}
+          GH_TOKEN: ${{ github.token }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
         run: |
-          version="$(jq -r .version mygo.json)"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            # 版本号跟着 tag 走：v1.2.0 → 1.2.0
-            version="${GITHUB_REF_NAME#v}"
-          else
-            # 手动触发的不是正式版本，带上 commit 短哈希
-            version="$version+${GITHUB_SHA::7}"
-          fi
-          go tool mygo build -platform "$PLATFORM" -version "$version"
-      # 只挑用户要下载的：dmg、安装程序、Linux 的包和安装脚本
+          args=(-platform "$PLATFORM" -version "$VERSION")
+          # tag 运行时用更新签名密钥签出更新文件，连同安装包传到草稿上；
+          # 手动触发只构建，不传。
+          if [ "$GITHUB_REF_TYPE" = tag ]; then args+=(-upload); fi
+          go tool mygo build "${args[@]}"
+      # -upload 传的是用户要下载的那几个：dmg、安装程序、Linux 的包和安装脚本。
+      # 这里再留一份在本次运行里，上传出问题时可以拿来手工补。
       - name: 收集安装包
         run: |
           mkdir -p dist
-          for f in build/*/*.dmg build/*/*-setup-*.exe build/*/*.deb build/*/*.rpm build/*/*.tar.gz build/*/install.sh; do
+          for f in build/*/*.dmg build/*/*-setup-*.exe build/*/*.deb build/*/*.rpm build/*/*-linux-*.tar.gz build/*/install.sh; do
             [ -e "$f" ] && cp "$f" dist/
           done
           ls -l dist
@@ -86,7 +128,7 @@ jobs:
           path: dist
           if-no-files-found: error
 
-  release:
+  publish:
     name: 发布
     needs: build
     if: github.ref_type == 'tag'
@@ -94,26 +136,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: installers-*
-          path: dist
-          merge-multiple: true
-      - name: 挂到 Release 上
+      - name: 把 Release 草稿发出去
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: |
-          cd dist
-          sha256sum -- * > "$RUNNER_TEMP/SHA256SUMS"
-          mv "$RUNNER_TEMP/SHA256SUMS" SHA256SUMS
-          # 版本号带 - 的（v1.3.0-beta.1）按预发布处理
-          args=()
-          case "$TAG" in *-*) args+=(--prerelease) ;; esac
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            # 重跑时 Release 已经在了，只把文件覆盖上去
-            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber ./*
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-              --title "$TAG" --generate-notes "${args[@]}" ./*
-          fi
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false

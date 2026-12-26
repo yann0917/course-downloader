@@ -15,7 +15,7 @@ import (
 func newTestApp(t *testing.T) *App {
 	t.Helper()
 	dir := t.TempDir()
-	// 先放一份空的配置，免得用上内置默认配置里的令牌。
+	// 先放一份空的配置：没有密钥，也没有登录。
 	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("aeskey: \"\"\n"), 0o600); err != nil {
 		t.Fatalf("写配置失败: %v", err)
 	}

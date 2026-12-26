@@ -5,5 +5,9 @@
   "version": "1.0.0",
   "copyright": "Copyright © 2026 yann0917",
   "publisher": "yann0917",
+  "updates": {
+    "publicKey": "tKqIlnfiMYDaEEw+n26mL4QvO0aM6RD2OLYXSiEOGgE=",
+    "github": "yann0917/course-downloader"
+  },
   "out": "build"
 }

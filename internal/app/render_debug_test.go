@@ -95,6 +95,15 @@ func TestRenderSnapshots(t *testing.T) {
 	a4b.downloadTitle = "被讨厌的勇气"
 	snapshot(t, "9-download-vip", a4b)
 
+	// 更新提示，带着更新说明。
+	a4c := newTestApp(t)
+	fakeData(a4c)
+	a4c.upd = updateState{found: true, prompted: true, open: true, phase: updateAvailable, progress: -1, info: &updateInfo{
+		version: "1.1.0",
+		notes:   "- 加了自动更新，有新版本会提示\n- 修了进度滑块拖不动的问题",
+	}}
+	snapshot(t, "10-update", a4c)
+
 	a5 := newTestApp(t)
 	a5.section = sectionDownloads
 	a5.sideSel = "nav:" + sectionDownloads
