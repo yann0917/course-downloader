@@ -71,6 +71,8 @@ jobs:
   build:
     name: 构建 ${{ matrix.name }}
     needs: [test, version]
+    permissions:
+      contents: write # mygo build -upload 要能看到 Release 草稿并往里传文件
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -91,6 +93,9 @@ jobs:
             platform: linux/amd64,linux/arm64
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 这个 job 的令牌能写仓库，别把它留在 .git 配置里；gh 用的是 GH_TOKEN。
+          persist-credentials: false
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
