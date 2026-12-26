@@ -21,13 +21,19 @@ import (
 )
 
 // seedYAML 是第一次运行时写出来的默认配置。
+// 这里不放真实的密钥和令牌：这个文件会编译进程序、也跟着仓库公开。
 //
 //go:embed seed.yaml
 var seedYAML []byte
 
-// SeedYAML 返回内置的默认配置。测试要用真实的密钥时拿它。
-func SeedYAML() []byte {
-	return seedYAML
+// CopyLiveConfig 把本机真实的配置文件拷到 dir，给真连上游的测试用：
+// 真的密钥和令牌只在本机的配置里。本机还没有配置时返回错误。
+func CopyLiveConfig(dir string) error {
+	data, err := os.ReadFile(filepath.Join(DefaultDir(), "config.yaml"))
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "config.yaml"), data, 0o600)
 }
 
 // Platform 标识一个内容平台。

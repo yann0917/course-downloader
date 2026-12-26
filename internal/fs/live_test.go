@@ -15,9 +15,8 @@ func TestLiveBookClassify(t *testing.T) {
 	}
 	dir := t.TempDir()
 	config.SetDir(dir)
-	// 用内置的默认配置，那里面有真的 aeskey。
-	if err := os.WriteFile(dir+"/config.yaml", config.SeedYAML(), 0o600); err != nil {
-		t.Fatal(err)
+	if err := config.CopyLiveConfig(dir); err != nil {
+		t.Skipf("本机没有可用的配置: %v", err)
 	}
 	if err := config.Load(); err != nil {
 		t.Fatal(err)

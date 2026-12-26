@@ -2,7 +2,6 @@ package vistopia
 
 import (
 	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/yann0917/course-downloader/internal/config"
@@ -15,8 +14,8 @@ func TestLiveDup(t *testing.T) {
 	}
 	dir := t.TempDir()
 	config.SetDir(dir)
-	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), config.SeedYAML(), 0o600); err != nil {
-		t.Fatal(err)
+	if err := config.CopyLiveConfig(dir); err != nil {
+		t.Skipf("本机没有可用的配置: %v", err)
 	}
 	if err := config.Load(); err != nil {
 		t.Fatal(err)
